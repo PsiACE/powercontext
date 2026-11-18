@@ -64,7 +64,7 @@ from powercontext.builtin.records import BaseValueConflictError, BaseValueNotFou
 from powercontext.builtin.scope.errors import ScopeNotFoundError
 from powercontext.builtin.scope.repository import ScopeRepository
 from powercontext.builtin.source_eligibility import is_generation_eligible
-from powercontext.builtin.sources import SourceCursor
+from powercontext.builtin.sources import SkillUsageSource, SourceCursor
 from powercontext.errors import RevisionConflictError
 
 if TYPE_CHECKING:
@@ -253,7 +253,11 @@ class RelationalProfileService:
         if authorize_snapshot is not None:
             await authorize_snapshot(current)
         through = window[-1].journal_position
-        evidence = tuple(item for item in window if is_generation_eligible(item.value))
+        evidence = tuple(
+            item
+            for item in window
+            if not isinstance(item.value, SkillUsageSource) and is_generation_eligible(item.value)
+        )
         markdown = None
         if evidence:
             if self.generator is None:

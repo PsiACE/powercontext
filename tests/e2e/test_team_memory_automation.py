@@ -434,7 +434,13 @@ def test_automation_admits_exact_revision_inputs_from_existing_receipts(tmp_path
                 await client.put_profile_policy(
                     scope_id, PutProfilePolicyRequest(generation_enabled=True, expected_version=0)
                 )
-                assert (await client.flush_profile(FlushProfileRequest(scope_id=scope_id))).processed_source_count == 1
+                profile = await client.flush_profile(FlushProfileRequest(scope_id=scope_id))
+                assert profile.processed_source_count == 1
+                assert profile.current_cursor == profile.high_watermark
+                again = await client.flush_profile(FlushProfileRequest(scope_id=scope_id))
+                assert again.status == "noop"
+                assert again.processed_source_count == 0
+                assert again.previous_cursor == again.current_cursor == profile.current_cursor
                 replay = await run_cycle(client, config_path, state_path)
                 assert replay.dreams == 0
                 assert len((await client.list_dream_runs(scope_id)).runs) == 2
