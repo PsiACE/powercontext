@@ -3586,3 +3586,34 @@ uv run --no-sync python desktop/tests/real_server.py \
   --product-qualification sqlite-source-plugins-9f113a72-v1 \
   --wheel desktop/.artifacts/source-plugins/powercontext-1.5.2.dev248+g9f113a729-py3-none-any.whl
 ```
+
+## Server 48c320db team memory protocol qualification
+
+`sqlite-team-memory-48c320db-v1` qualifies all thirteen bundled Desktop operations
+against Server source `48c320dbbf30f85192308ffd723ba32ad4bc1544`. The OpenAPI change
+exposes the optional Dream Prompt binding on Dream Runs. The Desktop operation set stays
+the same.
+
+- Normalized OpenAPI SHA-256: `5a6baffffb11501403656ff6b17781dff487bc3c134122898faec236be4d2488`.
+- Wheel: `powercontext-1.5.3.dev59+g48c320dbb-py3-none-any.whl`.
+- Wheel SHA-256: `fe508ce5cf0ee87a63ba18bb3a7b975798e566e31ec77066da8adbd22cd61b4b`.
+- Native debug probe SHA-256 (built without debug info): `fada2045bb101420c3c771082fbe1301e64a913a19f6e35c015723a03acc8319`.
+
+On 2026-11-18, Ubuntu 24.04 x86_64 (glibc 2.39) and Python 3.12.3 passed all four
+modes of `desktop/tests/real_server.py` with an installed Server wheel and SQLite.
+The ordinary product ConnectionManager selected the bundled record for anonymous loopback,
+static Bearer, HTTPS with an explicit CA and base path, and enforced Provider. The probe
+uses the product Cargo lock without `ci-fixtures`. The report records the frozen source with
+the qualification record added to the Desktop working tree. It and the wheel are retained
+locally under `desktop/.artifacts/team-memory-48c320db/`.
+
+These results cover the Linux native probe and local SQLite protocol. Installed WebView
+behavior, credential persistence, other platforms, and database upgrades require their
+own acceptance.
+
+```sh
+cargo build --locked --manifest-path desktop/src-tauri/Cargo.toml --example server_probe
+uv run --no-sync python desktop/tests/real_server.py \
+  --product-qualification sqlite-team-memory-48c320db-v1 \
+  --wheel desktop/.artifacts/team-memory-48c320db/powercontext-1.5.3.dev59+g48c320dbb-py3-none-any.whl
+```
