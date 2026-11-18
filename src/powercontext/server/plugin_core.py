@@ -55,7 +55,7 @@ async def call_core(request: Request, scope: str, call: CoreCall) -> Response:
                 page = await api.records(scope, call.family, query=query)
             else:
                 page = await api.artifact_directory(
-                    scope, call.family, limit=25, cursor=cursor if isinstance(cursor, str) else None
+                    scope, call.family, limit=25, cursor=cursor if isinstance(cursor, str) and cursor else None
                 )
             items = [
                 {
