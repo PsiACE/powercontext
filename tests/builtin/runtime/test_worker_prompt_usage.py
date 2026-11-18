@@ -27,6 +27,7 @@ import pytest
 from pydantic import AnyHttpUrl
 from sqlalchemy import func, select
 
+from powercontext.artifacts import ArtifactRef
 from powercontext.builtin.artifacts.atomic_memory.extraction import AtomicMemoryExtractionOutput
 from powercontext.builtin.artifacts.memory import EmbeddingProfile
 from powercontext.builtin.artifacts.memory.prompts import MemoryExtractionProfile
@@ -34,6 +35,7 @@ from powercontext.builtin.artifacts.prompt import PromptError
 from powercontext.builtin.authz import PrincipalRef
 from powercontext.builtin.authz.repository import ACCESS_OWNERS_TABLE, ACCESS_TABLES
 from powercontext.builtin.authz.worker import WorkerSecuritySpec
+from powercontext.builtin.dream.models import CreateDreamRunRequest, GetDreamRunRequest
 from powercontext.builtin.inference import EmbeddingResult, GenerationResult
 from powercontext.builtin.inference.models import InferenceUsage
 from powercontext.builtin.inference.usage import UsageReportingEmbeddingModel, bind_usage_reporter
@@ -48,7 +50,7 @@ from powercontext.builtin.persistence.tables import (
     MODEL_USAGE_DAILY_TABLE,
 )
 from powercontext.builtin.records import ArtifactWrite
-from powercontext.builtin.runtime import CaptureSource
+from powercontext.builtin.runtime import ApproveCandidateRequest, CaptureSource
 from powercontext.builtin.runtime.artifact_processing import SpawnArtifactProcessingWorkerLauncher
 from powercontext.builtin.runtime.composition import _usage_reporting_embedding_model, open_builtin_runtime
 from powercontext.builtin.runtime.config import BuiltinConfig, InferenceConfig, RuntimeConfig
@@ -107,6 +109,22 @@ class _InferenceHandler(BaseHTTPRequestHandler):
                             }
                         ]
                     }
+            elif server.family == "dream":
+                request = json.loads(
+                    next(message["content"] for message in payload["messages"] if message["role"] == "user")
+                )
+                output = {
+                    "outcome": "proposed",
+                    "reason": "The selected Experience supports a reusable verification step.",
+                    "intent": "derive",
+                    "proposal": {
+                        "name": "check-port-preflight",
+                        "description": "Check availability before binding a listening port.",
+                        "instructions": "Check the listening port before starting the service.",
+                        "validation": ["The port check succeeds."],
+                    },
+                    "evidence_ids": [request["evidence"]["evidence"][0]["evidence_id"]],
+                }
             elif server.family == "profile":
                 output = {"content": "# Profile\n\n- Spawned Worker used custom guidance."}
             else:
@@ -295,6 +313,131 @@ def test_spawned_worker_restores_custom_prompt_and_counts_actual_requests_once(
                 assert len([path for path, _ in server.requests if path == "/v1/embeddings"]) == (
                     2 if family == "memory" else 0
                 )
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+        assert not thread.is_alive()
+
+
+def test_dream_worker_uses_prompt_pinned_before_edit_and_does_not_reuse_across_versions(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "hermetic-worker-key")
+    server = _InferenceServer(("127.0.0.1", 0), _InferenceHandler)
+    server.requests = []
+    server.family = "dream"
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+
+    async def scenario():
+        database = SQLiteConfig(url=f"sqlite+aiosqlite:///{tmp_path / 'dream.db'}")
+        config = BuiltinConfig(
+            database=database,
+            inference=InferenceConfig(
+                generation_model="openai-chat:gpt-4o-mini",
+                generation_base_url=AnyHttpUrl(f"http://127.0.0.1:{server.server_port}/v1"),
+            ),
+            runtime=RuntimeConfig(artifact_processing_families=("skill",)),
+        )
+        key = "dream.derive_skill"
+        first_marker = "FIRST_SCOPE_DREAM_GUIDANCE"
+        second_marker = "SECOND_SCOPE_DREAM_GUIDANCE"
+
+        def prompt(marker):
+            return {
+                "schema_version": "powercontext.prompt.v1",
+                "mode": "custom",
+                "instructions": f"{marker}: Derive an instruction from the verified evidence.",
+                "demonstrations": [],
+            }
+
+        async with open_builtin_runtime(config) as runtime:
+            assert runtime.scopes is not None
+            scope = (
+                await runtime.scopes.create(ScopeDraft(title="Project", summary="Dream", idempotency_key="project"))
+            ).scope_id
+            records = runtime.records.for_scope(scope)
+            experience = await records.create_artifact(
+                "experience",
+                ArtifactWrite(
+                    content={
+                        "situation": "Starting a service requires a listening port.",
+                        "action": "Checked the port before launch.",
+                        "outcome": "The service started without a port conflict.",
+                        "lesson": "Check port availability before launch.",
+                    },
+                ),
+            )
+            await records.create_artifact("prompt", ArtifactWrite(prompt_key=key, content=prompt(first_marker)))
+            request = CreateDreamRunRequest(
+                operation="derive_skill",
+                artifacts=(
+                    ArtifactRef(
+                        family=experience.family, artifact_id=experience.artifact_id, revision=experience.revision
+                    ),
+                ),
+                idempotency_key="first-dream",
+            )
+            dream = runtime.dream.for_scope(scope)
+            first = await dream.create(request)
+            assert first.prompt is not None and first.prompt.artifact is not None
+            assert first.prompt.artifact.revision == 1
+            await records.replace_artifact("prompt", key, '"revision:1"', ArtifactWrite(content=prompt(second_marker)))
+            replay = await dream.create(request)
+            assert (replay.run_id, replay.prompt) == (first.run_id, first.prompt)
+            second = await dream.create(request.model_copy(update={"idempotency_key": "second-dream"}))
+            assert second.prompt is not None and second.prompt.artifact is not None
+            assert second.prompt.artifact.revision == 2
+
+        assert server.requests == []
+        async with SQLiteProfile.open(database, tables=(*BUILTIN_TABLES, *ACCESS_TABLES)) as profile:
+            async with profile.database.transaction() as connection:
+                lease = await ArtifactProcessingLeaseRepository().start_single_process_term(connection, "worker")
+            launcher = SpawnArtifactProcessingWorkerLauncher(
+                partial(run_family_worker, FamilyWorkerSpec(config=config))
+            )
+            binding = FAMILY_BINDINGS["skill"]
+            for _ in range(2):
+                async with profile.database.transaction() as connection:
+                    intent = await ArtifactProcessingIntentRepository().load(connection, scope, binding)
+                assert intent is not None
+                worker = await launcher.start(
+                    ArtifactProcessingWorkAssignment(
+                        binding_name=binding,
+                        scope_id=scope,
+                        artifact_family="skill",
+                        claimed_request_generation=intent.requested_generation,
+                        fence=lease.fence("single-process"),
+                        worker_id="worker-dream-prompt-test",
+                    )
+                )
+                try:
+                    result = await asyncio.wait_for(worker.wait(), timeout=45)
+                    assert result.outcome == "succeeded", result
+                finally:
+                    await worker.terminate()
+
+        async with open_builtin_runtime(config) as runtime:
+            dream = runtime.dream.for_scope(scope)
+            completed_first = await dream.get(GetDreamRunRequest(run_id=first.run_id))
+            completed_second = await dream.get(GetDreamRunRequest(run_id=second.run_id))
+            assert (completed_first.status, completed_second.status) == ("succeeded", "succeeded")
+            assert completed_first.candidate is not None and completed_second.candidate is not None
+            assert completed_first.candidate.candidate_id != completed_second.candidate.candidate_id
+            assert completed_first.prompt == first.prompt and completed_second.prompt == second.prompt
+            approved = await runtime.review.for_scope(scope).approve(
+                ApproveCandidateRequest(
+                    candidate_id=completed_first.candidate.candidate_id,
+                    expected_version=completed_first.candidate.version,
+                )
+            )
+            assert approved.status == "approved" and approved.result_artifact is not None
+        calls = [json.dumps(payload) for path, payload in server.requests if path == "/v1/chat/completions"]
+        assert len(calls) == 2
+        assert first_marker in calls[0] and second_marker not in calls[0]
+        assert first_marker not in calls[1] and second_marker in calls[1]
 
     try:
         asyncio.run(scenario())

@@ -3328,6 +3328,12 @@ export interface components {
             /** @default unknown */
             independence: components["schemas"]["DreamEvidenceIndependence"];
         };
+        /** @description Exact effective Prompt selected when the Dream run was accepted. Contains no instructions. */
+        DreamPrompt: {
+            key: components["schemas"]["PromptKey"];
+            artifact: components["schemas"]["ArtifactReference"];
+            compiled_digest: string;
+        };
         DreamRun: {
             tag_target?: components["schemas"]["TagDreamTarget"];
             /** @default false */
@@ -3355,6 +3361,7 @@ export interface components {
             budget?: components["schemas"]["DreamBudget"];
             /** @default powercontext.dream.v1.4 */
             prompt_version: string;
+            prompt?: components["schemas"]["DreamPrompt"];
             model_config_id: string | null;
             /** @description Original request and input manifest of a terminal run migrated from the legacy Memory format. Present only on such runs; never accepted as evidence. */
             historical_data?: {
@@ -5859,7 +5866,7 @@ export interface components {
             cursor?: string | null;
         };
         /** @enum {string} */
-        PromptKey: "memory.extract" | "memory.rerank" | "atomic_memory.extract" | "atomic_memory.reconcile" | "experience.incubate" | "experience.generate" | "skill.generate" | "handoff.generate" | "topic_memory.probe" | "topic_memory.global" | "topic_memory.planner" | "topic_memory.evolve" | "topic_memory.temporary" | "topic_memory.reduce" | "topic_memory.reconcile" | "profile.generate";
+        PromptKey: "memory.extract" | "memory.rerank" | "atomic_memory.extract" | "atomic_memory.reconcile" | "experience.incubate" | "experience.generate" | "skill.generate" | "handoff.generate" | "topic_memory.probe" | "topic_memory.global" | "topic_memory.planner" | "topic_memory.evolve" | "topic_memory.temporary" | "topic_memory.reduce" | "topic_memory.reconcile" | "profile.generate" | "dream.refine_experience" | "dream.derive_skill" | "dream.revise_skill";
         /** @description Canonical content is limited to 256 KiB. Auto requires empty instructions and demonstrations; Custom requires non-blank trimmed NFC instructions. Demonstrations must match the registered operation types. */
         PromptContent: {
             /** @enum {string} */
@@ -10915,7 +10922,7 @@ export interface operations {
             header?: never;
             path: {
                 scope_id: string;
-                prompt_key: "memory.extract" | "memory.rerank" | "atomic_memory.extract" | "atomic_memory.reconcile" | "experience.incubate" | "experience.generate" | "skill.generate" | "handoff.generate" | "topic_memory.probe" | "topic_memory.global" | "topic_memory.planner" | "topic_memory.evolve" | "topic_memory.temporary" | "topic_memory.reduce" | "topic_memory.reconcile" | "profile.generate";
+                prompt_key: "memory.extract" | "memory.rerank" | "atomic_memory.extract" | "atomic_memory.reconcile" | "experience.incubate" | "experience.generate" | "skill.generate" | "handoff.generate" | "topic_memory.probe" | "topic_memory.global" | "topic_memory.planner" | "topic_memory.evolve" | "topic_memory.temporary" | "topic_memory.reduce" | "topic_memory.reconcile" | "profile.generate" | "dream.refine_experience" | "dream.derive_skill" | "dream.revise_skill";
             };
             cookie?: never;
         };

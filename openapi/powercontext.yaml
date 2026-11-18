@@ -5431,7 +5431,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [memory.extract, memory.rerank, atomic_memory.extract, atomic_memory.reconcile, experience.incubate, experience.generate, skill.generate, handoff.generate, topic_memory.probe, topic_memory.global, topic_memory.planner, topic_memory.evolve, topic_memory.temporary, topic_memory.reduce, topic_memory.reconcile, profile.generate]
+            enum: [memory.extract, memory.rerank, atomic_memory.extract, atomic_memory.reconcile, experience.incubate, experience.generate, skill.generate, handoff.generate, topic_memory.probe, topic_memory.global, topic_memory.planner, topic_memory.evolve, topic_memory.temporary, topic_memory.reduce, topic_memory.reconcile, profile.generate, dream.refine_experience, dream.derive_skill, dream.revise_skill]
       requestBody:
         required: true
         content:
@@ -7713,6 +7713,22 @@ components:
       - group_id
       - sources
       type: object
+    DreamPrompt:
+      type: object
+      additionalProperties: false
+      description: Exact effective Prompt selected when the Dream run was accepted. Contains no instructions.
+      properties:
+        key:
+          $ref: '#/components/schemas/PromptKey'
+        artifact:
+          $ref: '#/components/schemas/ArtifactReference'
+          nullable: true
+        compiled_digest:
+          type: string
+      required:
+      - key
+      - artifact
+      - compiled_digest
     DreamRun:
       properties:
         tag_target:
@@ -7769,6 +7785,9 @@ components:
         prompt_version:
           default: powercontext.dream.v1.4
           type: string
+        prompt:
+          $ref: '#/components/schemas/DreamPrompt'
+          nullable: true
         model_config_id:
           type: string
           nullable: true
@@ -13544,7 +13563,7 @@ components:
           nullable: true
     PromptKey:
       type: string
-      enum: [memory.extract, memory.rerank, atomic_memory.extract, atomic_memory.reconcile, experience.incubate, experience.generate, skill.generate, handoff.generate, topic_memory.probe, topic_memory.global, topic_memory.planner, topic_memory.evolve, topic_memory.temporary, topic_memory.reduce, topic_memory.reconcile, profile.generate]
+      enum: [memory.extract, memory.rerank, atomic_memory.extract, atomic_memory.reconcile, experience.incubate, experience.generate, skill.generate, handoff.generate, topic_memory.probe, topic_memory.global, topic_memory.planner, topic_memory.evolve, topic_memory.temporary, topic_memory.reduce, topic_memory.reconcile, profile.generate, dream.refine_experience, dream.derive_skill, dream.revise_skill]
     PromptContent:
       type: object
       additionalProperties: false

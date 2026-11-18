@@ -13,6 +13,11 @@ which is a separate workflow.
 future processing windows; evidence boundaries, person attribution, sensitive-attribute safeguards, and the output
 contract remain fixed by the server.
 
+`dream.refine_experience`, `dream.derive_skill`, and `dream.revise_skill` supply guidance for the corresponding
+Dream operations in the selected Scope. A Dream run records the effective Prompt when it is accepted and continues
+using that revision after later edits. A new run can select the updated Revision. Custom guidance remains subject to
+the same evidence, output, and review rules as Auto.
+
 `atomic_memory.reconcile` customizes how an extracted Memory candidate is compared with related memories and earlier
 candidates from the same window. When `atomic_memory.extract` and `atomic_memory.reconcile` both use Auto, an earlier
 candidate is compared only when it meets the related-memory threshold that selects published memories, and a candidate
@@ -33,7 +38,8 @@ no related memory or related earlier candidate does not get that second check.
 4. Run the intended operation and inspect its output. Saving a Prompt does not reprocess historical Sources or rerun operations.
 
 Save Auto mode to use the current deployment's built-in guidance. Restore historical content as a new Revision,
-preserving intervening history; restoring Auto uses current built-in instructions. The Dashboard has no Prompt editor.
+preserving intervening history. Restoring Auto uses the current built-in instructions. The Dashboard can edit the
+mode and instructions for these three Dream keys. Use the Artifact API for demonstrations and other Prompt keys.
 
 In enforced mode, creation, replacement, switching to Auto, and restoration require current `scope.admin` authority.
 Owning a Prompt Artifact does not permit changes after that Scope role is revoked.

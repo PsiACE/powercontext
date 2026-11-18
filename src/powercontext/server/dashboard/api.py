@@ -94,6 +94,17 @@ class DashboardAPI:
         except (TimeoutError, httpx.HTTPError) as error:
             raise ReadError(503, "service_unavailable") from error
 
+    async def allowed(self, action: str, resource: dict[str, Any]) -> bool:
+        if self.app.state.access_mode == "disabled":
+            return True
+        try:
+            result = await self.read(
+                "/v1/access/check", {"match": "all", "requirements": [{"action": action, "resource": resource}]}
+            )
+        except ReadError:
+            return False
+        return result.get("allowed") is True
+
     async def record(self, scope: str, family: str, artifact: str, revision: int) -> dict[str, Any]:
         value = await self.artifact_revision(scope, family, artifact, revision)
         return self.artifact_record(value)

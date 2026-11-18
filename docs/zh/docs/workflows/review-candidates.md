@@ -56,8 +56,7 @@ MCP 暴露 `approve_candidate`、`reject_candidate` 和 `revise_candidate`。这
    参见 [Scope 与访问控制](scopes-and-access.md#启用访问控制)。共享静态 token 无法满足这一要求。
 2. 由管理员在同一个精确 Scope 上，为 Agent 分配 `scope.contributor`，为审核者分配 `scope.reviewer`。
    不要通过其他角色、群组或额外凭据向 Agent 授予审核或角色管理权限。
-3. 不要把审核者凭据交给 Agent 的工具或进程环境。审核使用已认证的 Client 或集成；Dashboard 面向个人和演示部署，
-   不支持团队 RBAC。
+3. 不要把审核者凭据交给 Agent 的工具或进程环境。审核使用已认证的 Client、宿主集成，或以审核者自己的身份登录 Dashboard。
 4. 以 Agent 身份提交 Candidate，再分别以两个身份读取。Agent 通过 HTTP 或 MCP 尝试批准时都应被拒绝；
    审核者可以批准确切的 pending version。
 5. 需要修改时，由审核者填写原因并拒绝，再提交修正后的新 Candidate。拒绝是终态。修订已有 Candidate 同时要求
@@ -132,9 +131,8 @@ Dream 运行详情中的 `input_manifest` 保留生成时的根 Source 分组和
 无法确认独立性时保留“未知”。审核按当前 Candidate version 及审核者当前权限重新校验证据；引用不可用时不能批准。
 批准后的 Experience Revision 在 lineage 中保存 Candidate 的引用。
 
-Dashboard 默认关闭，是与 Server 共用访问模式的个人内容查看器；启用认证时使用静态 Bearer token。启用后可阅读已批准的 Experience 和 Skill，
-并沿精确引用查看被引用的 Atomic Memory revision；Dream 发起、运行查询和候选审核通过 CLI／Client／HTTP API 完成。
-个人启用步骤见[安装和运行](../get-started/install-and-run.md)。
+Dashboard 默认关闭，与 Server 共用访问模式。启用后可以阅读已批准的 Experience 和 Skill、打开精确证据版本、
+查看 Dream 运行和审核收件箱。[团队身份](scopes-and-access.md#团队使用入口)使用内置身份映射文件。
 
 Dream 使用 `pc_dream_runs` 和统一的 `pc_candidate_heads` / `pc_candidate_versions` 表。已有数据库需在完成 Atomic Memory 转换后，通过统一迁移框架执行协调停服升级。普通启动只校验就绪状态，不重命名 Candidate 表，也不恢复旧引用列。
 

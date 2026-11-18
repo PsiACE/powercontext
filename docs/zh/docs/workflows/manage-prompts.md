@@ -11,6 +11,10 @@ Prompt 自定义功能位于当前 `master`。它修改一个 Scope 内的操作
 `profile.generate` 用于自定义自动或手动 flush 时的画像生成指令。自定义内容只影响后续处理窗口；
 画像的证据边界、人物归属、敏感属性禁止推断和输出契约仍由服务端固定。
 
+`dream.refine_experience`、`dream.derive_skill` 和 `dream.revise_skill` 分别为当前 Scope 中对应的 Dream 操作提供指引。
+Dream Run 在受理时记录生效的 Prompt，后续编辑不改变已受理 Run 使用的版本。新发起的 Run 可以使用更新后的版本。
+自定义指引与 Auto 共用证据、输出和审核规则。
+
 `atomic_memory.reconcile` 用于自定义提取出的 Memory 候选与相关记忆及同一窗口内先前候选的比较方式。
 `atomic_memory.extract` 与 `atomic_memory.reconcile` 都为 Auto 时，先前候选只有满足选取已发布相关记忆的同一门槛时
 才进入比较，没有可比较对象的候选按提取结果保留，不发起 reconcile 请求；任一 Prompt 为 Custom 时，每个候选都会与同窗口
@@ -62,7 +66,8 @@ curl --fail --request PUT \
 检查输出；如果返回 `409` 或 `412`，先重新 GET 再协调修改。
 
 保存 Auto 模式可使用当前部署的内置指令。恢复历史内容时创建新的 Revision，保留中间历史；
-恢复 Auto 模式会使用当前内置指令。Dashboard 不提供 Prompt 编辑页面。
+恢复 Auto 模式会使用当前内置指令。Dashboard 可以编辑这三个 Dream key 的模式和指令。示例和其他 Prompt key
+通过 Artifact API 管理。
 
 在 enforced 模式下，创建、替换、切换 Auto 和恢复都需要当前 `scope.admin` 权限。
 Scope 角色被撤销后，拥有 Prompt Artifact 也不能继续修改它。

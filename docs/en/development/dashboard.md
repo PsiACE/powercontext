@@ -5,7 +5,7 @@ description: "Design decisions for reading saved content, showing Scope boundari
 
 # Dashboard design principles
 
-The Dashboard is a content viewer for personal use and demonstrations, disabled by default. It shares the Server access mode: local access can be anonymous, while enforced access requires a static token. This document helps developers and reviewers decide what a page should show, how to organize reading, and whether a change preserves the behavior users need. The API contract in `openapi/powercontext.yaml` and the service implementation define the available capabilities.
+The Dashboard is an opt-in interface for reading and managing Scope content. It shares the Server access mode. Local access can be anonymous, while enforced access uses a built-in static token or identity map. This document helps developers and reviewers decide what a page should show, how to organize reading, and whether a change preserves the behavior users need. The API contract in `openapi/powercontext.yaml` and the service implementation define the available capabilities.
 
 ## What the Dashboard helps users do
 
@@ -135,7 +135,7 @@ Chinese, English, light and dark settings apply across the Dashboard, including 
 
 ## Enablement and access
 
-Enable Dashboard with `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=true`. Local `ACCESS_MODE=disabled` opens directly without a token. With `ACCESS_MODE=enforced`, it requires `AUTH_TOKEN` and uses the built-in static Bearer identity, with the same permissions for every token holder. Team deployments that inject authentication or authorization Providers must disable it. Pages follow the Server access mode and current authority, and provide no member or role management. See [Install and run](../docs/get-started/install-and-run.md) for personal setup.
+Enable Dashboard with `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=true`. Local `ACCESS_MODE=disabled` opens directly without a token. With `ACCESS_MODE=enforced`, configure either `AUTH_TOKEN` for one identity or `AUTH_IDENTITIES_FILE` for distinct identities. Deployments that inject authentication or authorization providers keep Dashboard disabled. Pages use the current caller's permissions. Access bindings remain managed through the Server's Access API. See [Scopes and access](../docs/workflows/scopes-and-access.md#team-access) for team setup.
 
 ## Visible behavior acceptance
 

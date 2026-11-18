@@ -1,0 +1,34 @@
+<!--
+Copyright (c) 2026 OceanBase.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+<details class="supporting-details mt-3">
+  <summary>{{ t.edit_content }}</summary>
+  <form method="post" action="/dashboard/artifacts/edit?{{ {'lang': language}|urlencode }}" hx-boost="false">
+    <input type="hidden" name="scope" value="{{ scope }}">
+    <input type="hidden" name="family" value="{{ page }}">
+    <input type="hidden" name="artifact_id" value="{{ record.artifact_id }}">
+    <input type="hidden" name="expected_revision" value="{{ record.revision }}">
+    {% for field in (['situation', 'action', 'outcome', 'lesson'] if page == 'experience' else ['name', 'description', 'instructions', 'validation']) %}
+    <label class="form-label mt-3" for="record-{{ field }}">{{ t.get('edit_' ~ field, t.get(field, field)) }}</label>
+    {% if field == 'name' %}
+    <input class="form-control" id="record-{{ field }}" name="{{ field }}" value="{{ record[field] }}" required>
+    {% else %}
+    <textarea class="form-control" id="record-{{ field }}" name="{{ field }}" rows="{{ 8 if field == 'instructions' else 3 }}" required>{{ record[field]|join('\n') if field == 'validation' else record[field] }}</textarea>
+    {% endif %}
+    {% endfor %}
+    <button class="btn btn-primary mt-3" type="submit">{{ t.save_revision }}</button>
+  </form>
+</details>

@@ -818,6 +818,7 @@ class RelationalContexts:
             evidence=lambda scope_id, authorizer: self._services_for(scope_id).evidence(authorizer),
             review=lambda scope_id, connection: self._services_for(scope_id).review(connection),
             generator=generator,
+            prompts=self.prompts,
             budget=budget,
             max_pending_per_scope=max_pending_per_scope,
             authorize=authorize,

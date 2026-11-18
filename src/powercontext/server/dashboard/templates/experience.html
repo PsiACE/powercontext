@@ -38,6 +38,7 @@ limitations under the License.
     </div>
   </div>
 </article>
+{% if record_editable %}{% set record = record_edit_fields %}{% include 'components/edit-record.html' %}{% endif %}
 {% include 'components/revision-history.html' %}
 {% include 'components/evidence-modal.html' %}
 {% endif %}

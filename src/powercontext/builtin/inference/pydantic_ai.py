@@ -297,7 +297,7 @@ class PydanticAIStructuredGenerator(Generic[InputT, OutputT]):
         limits: InferenceLimits | None = None,
         model_settings: ModelSettings | None = None,
         name: str | None = None,
-        prompt_key: str | None = None,
+        prompt_key: str | Callable[[InputT], str | None] | None = None,
         output_check: Callable[[InputT, OutputT], None] | None = None,
         input_renderer: Callable[[InputT], str] | None = None,
     ) -> None:
@@ -388,7 +388,10 @@ class PydanticAIStructuredGenerator(Generic[InputT, OutputT]):
             run_usage = RunUsage()
             raw_usage: list[InferenceUsage] = []
             try:
-                selection = None if self._prompt_key is None else current_prompt(self._prompt_key)
+                key = self._prompt_key
+                if key is not None and not isinstance(key, str):
+                    key = key(value)
+                selection = None if key is None else current_prompt(key)
                 # Agent.override uses task-local state; concurrent Scopes never mutate a shared Agent.
                 override = (
                     self._agent.override(instructions=selection.compiled_instructions)

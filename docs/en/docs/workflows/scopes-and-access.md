@@ -54,9 +54,13 @@ target's tags follows that target's write permission. Use [Tags](manage-artifact
 
 ## Team access
 
-Teams use the API, MCP, or host integrations with their own identities and permissions. The Dashboard is limited to
-personal and demonstration deployments, with optional static token authentication. It is not a team RBAC interface; leave
-`POWERCONTEXT_SERVER_DASHBOARD_ENABLED=false` in team deployments.
+Teams use the API, MCP, host integrations, and Dashboard with their own identities and permissions. To enable the
+Dashboard for distinct users, configure the built-in identity map in enforced mode and have each user sign in with
+their own token. The Dashboard calls the same Scope and Artifact APIs as other clients.
+
+Set `POWERCONTEXT_SERVER_DASHBOARD_TEAM_MEMORY_CONFIG` to the business runner's JSON configuration to open configured
+team and project Scopes from the Dashboard. A Scope administrator may toggle a preconfigured outbound Experience
+route or a Dream operation. Configure routes and evidence selections through the business runner's configuration.
 
 ## Recover external ownership writes
 

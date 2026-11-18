@@ -37,7 +37,9 @@ from powercontext.builtin.artifacts.profile.models import (
     ProfileDreamPolicy,
     ProfileWriteContent,
 )
-from powercontext.builtin.artifacts.prompt.models import PromptContent
+from powercontext.builtin.artifacts.prompt.errors import PromptError
+from powercontext.builtin.artifacts.prompt.models import Prompt, PromptContent, ResolvedPrompt
+from powercontext.builtin.artifacts.prompt.service import PromptService, bind_prompt_selection
 from powercontext.builtin.artifacts.skill import SkillContent
 from powercontext.builtin.artifacts.topic_memory.models import TopicMemoryContent
 from powercontext.builtin.catalog_changes.models import CatalogChangeCandidate, CatalogChangeProposal, TagChangeProposal
@@ -50,6 +52,7 @@ from powercontext.builtin.dream.bindings import (
 )
 from powercontext.builtin.dream.generation import DreamGenerationInput, DreamGenerator
 from powercontext.builtin.dream.models import (
+    DREAM_PROMPT_KEYS,
     DREAM_PROMPT_VERSION,
     CreateDreamRunRequest,
     DreamBudget,
@@ -57,6 +60,7 @@ from powercontext.builtin.dream.models import (
     DreamError,
     DreamOperation,
     DreamPlan,
+    DreamPrompt,
     DreamRecord,
     DreamRun,
     DreamRunPage,
@@ -82,7 +86,7 @@ from powercontext.builtin.persistence.artifacts import ArtifactRepository
 from powercontext.builtin.persistence.candidates import attach_candidate_audit, proposal_digest
 from powercontext.builtin.persistence.database import AsyncDatabase
 from powercontext.builtin.persistence.dream import DreamRepository, database_now
-from powercontext.builtin.persistence.errors import ArtifactProcessingLeadershipLostError
+from powercontext.builtin.persistence.errors import ArtifactProcessingLeadershipLostError, RepositoryNotFoundError
 from powercontext.builtin.persistence.processing_intents import ArtifactProcessingIntentRepository
 from powercontext.builtin.persistence.profile import ProfilePolicyRepository
 from powercontext.builtin.persistence.tables import CANDIDATE_HEADS_TABLE, SCOPES_TABLE
@@ -113,6 +117,7 @@ class DreamService:
         evidence: EvidenceFactory,
         review: ReviewFactory,
         generator: DreamGenerator | None,
+        prompts: PromptService | None = None,
         budget: DreamBudget | None = None,
         max_pending_per_scope: int = 32,
         authorize: DreamAuthorizer | None = None,
@@ -129,6 +134,7 @@ class DreamService:
         self.evidence = evidence
         self.review = review
         self.generator = generator
+        self.prompts = prompts
         self.budget = DreamBudget() if budget is None else budget
         self.max_pending_per_scope = max_pending_per_scope
         self.authorize = authorize
@@ -179,6 +185,12 @@ class DreamService:
         if request.operation == "revise_prompt" and request.target is not None:
             await self.review(scope_id, None).require_prompt_target(request.target)
         resolver = self._resolver(scope_id, principal_id)
+        prompt_key = DREAM_PROMPT_KEYS.get(request.operation)
+        selection = (
+            await self.prompts.resolve(scope_id, prompt_key)
+            if self.prompts is not None and prompt_key is not None
+            else None
+        )
         async with self._transaction() as connection:
             # Lock the intent before business rows, matching Worker commit order.
             binding = binding_for_request(request)
@@ -217,6 +229,7 @@ class DreamService:
                 project=False,
                 lock_memory=True,
                 expose_catalog_target=request.operation == "revise_tags",
+                include_published_experience=request.operation == "derive_skill",
             )
             if await self.repository.pending_count(connection, scope_id) >= self.max_pending_per_scope:
                 raise DreamError("capacity_exceeded")
@@ -230,6 +243,13 @@ class DreamService:
                     tag_target=request.tag_target,
                     accepted_at=await database_now(connection),
                     budget=self.budget,
+                    prompt=None
+                    if selection is None
+                    else DreamPrompt(
+                        key=selection.key,
+                        artifact=selection.artifact,
+                        compiled_digest=selection.compiled_digest,
+                    ),
                 ),
                 request=request,
                 principal_id=principal_id,
@@ -382,6 +402,7 @@ class DreamService:
         if record.request.tag_target is not None:
             before_tags = (await self._catalog(run.scope_id, None).inspect_target(record.request.tag_target)).tags
         await self._preflight_target(record)
+        prompt = await self._pinned_prompt(run)
         resolved = await self._resolve(record)
         record = record.model_copy(
             update={
@@ -403,17 +424,18 @@ class DreamService:
             await self.repository.checkpoint(connection, record)
         if record.request is None:
             raise DreamError("dream_request_unavailable")
-        generated = await self.generator.generate(
-            DreamGenerationInput(
-                operation=run.operation,
-                target_evidence_id=_target_evidence_id(record.request),
-                evidence=resolved.projection,
-                profile_policy=record.profile_policy,
-                prompt_definition=prompt_definition,
-                tag_target=record.request.tag_target,
-                before_tags=before_tags,
-            )
+        value = DreamGenerationInput(
+            operation=run.operation,
+            target_evidence_id=_target_evidence_id(record.request),
+            evidence=resolved.projection,
+            profile_policy=record.profile_policy,
+            prompt_definition=prompt_definition,
+            tag_target=record.request.tag_target,
+            before_tags=before_tags,
         )
+        prompt_key = DREAM_PROMPT_KEYS.get(run.operation)
+        with bind_prompt_selection(prompt_key, prompt) if prompt_key is not None else nullcontext():
+            generated = await self.generator.generate(value)
         record = record.model_copy(
             update={
                 "run": record.run.model_copy(
@@ -431,7 +453,7 @@ class DreamService:
             raise DreamError("budget_exceeded")
         if record.request is None:
             raise DreamError("dream_request_unavailable")
-        operation_spec(run.operation).validator(generated.output, record.request)
+        operation_spec(run.operation).validator(generated.output, run.operation, record.request.target is not None)
         plan = _supported_plan(record, generated.output, resolved)
         if isinstance(plan.proposal, TagChangeProposal) and plan.proposal.after_tags == before_tags:
             plan = DreamPlan(outcome="no_change", reason="The proposed labels already match the current tag set.")
@@ -442,6 +464,27 @@ class DreamService:
                 prepared = await self.review(run.scope_id, None).prepare_skill(plan.proposal)
             plan = plan.model_copy(update={"proposal": prepared})
         await self._commit(record, plan)
+
+    async def _pinned_prompt(self, run: DreamRun) -> ResolvedPrompt | None:
+        pin = run.prompt
+        if pin is None:
+            return None
+        if self.prompts is None or pin.key != DREAM_PROMPT_KEYS.get(run.operation):
+            raise DreamError("capability_unavailable")
+        artifact = None
+        try:
+            if pin.artifact is not None:
+                async with self._transaction() as connection:
+                    value = await self.artifacts.get(connection, run.scope_id, pin.artifact)
+                if not isinstance(value, Prompt) or value.artifact_id != pin.key:
+                    raise DreamError("capability_unavailable")
+                artifact = value
+            selection = self.prompts.registry.get(pin.key).resolve(run.scope_id, artifact)
+        except (RepositoryNotFoundError, PromptError) as error:
+            raise DreamError("capability_unavailable") from error
+        if selection.artifact != pin.artifact or selection.compiled_digest != pin.compiled_digest:
+            raise DreamError("capability_unavailable")
+        return selection
 
     async def _preflight_target(self, record: DreamRecord) -> None:
         run = record.run
@@ -480,6 +523,7 @@ class DreamService:
                 lock_memory=connection is not None,
                 expose_prompt_target=request.operation == "revise_prompt",
                 expose_catalog_target=request.operation == "revise_tags",
+                include_published_experience=request.operation == "derive_skill",
             )
 
     async def _commit(self, record: DreamRecord, plan: DreamPlan) -> None:

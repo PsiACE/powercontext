@@ -259,7 +259,7 @@ async def _public_history(api, request, scope, family, artifact_id, selected, cu
         **page,
         "head": head["revision"],
         "values": values,
-        "can_replace": await _can_replace(request, api, scope, family, artifact_id),
+        "can_replace": await can_replace(api, scope, family, artifact_id),
     }
 
 
@@ -270,28 +270,18 @@ def _revision_param(value: str | None) -> int | None:
     return number if number >= 1 else None
 
 
-async def _can_replace(request: Request, api: DashboardAPI, scope: str, family: str, artifact_id: str) -> bool:
-    # Disabled mode has no access check. Treating that 503 as a denial hides rollback
-    # from the local deployment that is otherwise allowed to write.
-    if request.app.state.access_mode == "disabled":
-        return True
+async def can_replace(api: DashboardAPI, scope: str, family: str, artifact_id: str) -> bool:
     if family in {"prompt", "topic-memory"}:
-        requirement = {"action": "scope.admin", "resource": {"type": "scope", "scope_id": scope}}
-    else:
-        requirement = {
-            "action": "artifact.write",
-            "resource": {
-                "type": "artifact",
-                "scope_id": scope,
-                "identity": {"family": family, "artifact_id": artifact_id},
-                "selector": None,
-            },
-        }
-    try:
-        result = await api.read("/v1/access/check", {"match": "all", "requirements": [requirement]})
-    except ReadError:
-        return False
-    return result.get("allowed") is True
+        return await api.allowed("scope.admin", {"type": "scope", "scope_id": scope})
+    return await api.allowed(
+        "artifact.write",
+        {
+            "type": "artifact",
+            "scope_id": scope,
+            "identity": {"family": family, "artifact_id": artifact_id},
+            "selector": None,
+        },
+    )
 
 
 def _text_row(name: str, left: object, right: object) -> dict[str, Any]:

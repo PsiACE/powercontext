@@ -168,9 +168,10 @@ class BearerAuthConfig(BaseModel):
 
 
 class DashboardConfig(BaseModel):
-    """Optional personal and demonstration UI sharing the Server access mode."""
+    """Optional UI sharing the Server access mode."""
 
     enabled: bool = False
+    team_memory_config: Path | None = None
 
 
 class AccessControlConfig(BaseModel):
@@ -385,9 +386,10 @@ class ServerSettings(BaseSettings):
         if (
             self.dashboard.enabled
             and self.access.mode == "enforced"
+            and self.auth.identities_file is None
             and (self.auth.token is None or not self.auth.token.get_secret_value())
         ):
-            raise ValueError("DASHBOARD_ENABLED with ACCESS_MODE=enforced requires AUTH_TOKEN")  # noqa: TRY003
+            raise ValueError("DASHBOARD_ENABLED with ACCESS_MODE=enforced requires AUTH_TOKEN or AUTH_IDENTITIES_FILE")  # noqa: TRY003
         if self.access.mode == "disabled" and self.auth.token is not None:
             raise ValueError("AUTH_TOKEN requires ACCESS_MODE=enforced or legacy AUTH_ENABLED=true")  # noqa: TRY003
         if self.access.mode == "disabled" and self.access.background_principal_id is not None:

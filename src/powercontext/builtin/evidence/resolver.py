@@ -73,6 +73,7 @@ class _Traversal:
     target_ref: ArtifactRef | None = None
     prompt_target: ArtifactRef | None = None
     catalog_target: ArtifactRef | None = None
+    include_published_experience: bool = False
     nodes: dict[str, EvidenceNode] = field(default_factory=dict)
     bodies: dict[str, str] = field(default_factory=dict)
     edges: set[tuple[str, str]] = field(default_factory=set)
@@ -203,12 +204,14 @@ class EvidenceResolver:
         project: bool = True,
         expose_prompt_target: bool = False,
         expose_catalog_target: bool = False,
+        include_published_experience: bool = False,
     ) -> ResolvedEvidence:
         traversal = _Traversal(
             project=project,
             target_ref=target,
             prompt_target=target if expose_prompt_target and isinstance(target, ArtifactRef) else None,
             catalog_target=target if expose_catalog_target and isinstance(target, ArtifactRef) else None,
+            include_published_experience=include_published_experience,
         )
         refs: tuple[EvidenceReference, ...] = (*sources, *artifacts)
         if lock_memory:
@@ -222,6 +225,7 @@ class EvidenceResolver:
                 project=False,
                 expose_prompt_target=expose_prompt_target,
                 expose_catalog_target=expose_catalog_target,
+                include_published_experience=include_published_experience,
             )
             atomic_refs = tuple(
                 node.artifact
@@ -387,7 +391,8 @@ class EvidenceResolver:
                 "",
                 _artifact_children(artifact, ref, state),
             )
-        if not isinstance(artifact, Experience) or artifact.lineage.publication_source is not None:
+        published = artifact.lineage.publication_source is not None
+        if not isinstance(artifact, Experience) or (published and not state.include_published_experience):
             return (
                 EvidenceNode(
                     evidence_id=evidence_id(ref),
@@ -410,7 +415,8 @@ class EvidenceResolver:
                 historical=current.as_ref() != ref,
             ),
             artifact.content.model_dump_json(),
-            _artifact_children(artifact, ref, state),
+            # The delivered snapshot is a leaf in the target Scope's evidence graph.
+            () if published else _artifact_children(artifact, ref, state),
         )
 
     async def _read_atomic(self, connection, ref, artifact, *, locked, history_owner):

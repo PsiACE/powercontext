@@ -91,7 +91,7 @@ from powercontext.builtin.dream.generation import (
     DreamGenerator,
     LLMDreamGenerator,
 )
-from powercontext.builtin.dream.models import DreamBudget, DreamPlan
+from powercontext.builtin.dream.models import DREAM_PROMPT_KEYS, DreamBudget, DreamPlan
 from powercontext.builtin.dream.service import CandidateAttester, DreamAuthorizer
 from powercontext.builtin.evidence.models import content_digest
 from powercontext.builtin.evidence.resolver import AuthorizationContext
@@ -662,6 +662,7 @@ async def open_builtin_runtime(  # noqa: C901
         configured_skill = generated_skill if skill_generator is None else skill_generator
         configured_handoff = generated_handoff if handoff_pipeline is None else handoff_pipeline
         configured_reranker = generated_reranker if memory_reranker is None else memory_reranker
+        enabled_dream_operations = dream_operations(config)
         components = (
             ("profile.generate", profile_generator, generated_profile),
             ("atomic_memory.extract", candidate_pipeline, generated_memory),
@@ -671,6 +672,12 @@ async def open_builtin_runtime(  # noqa: C901
             ("experience.generate", experience_generator, generated_experience),
             ("skill.generate", skill_generator, generated_skill),
             ("handoff.generate", handoff_pipeline, generated_handoff),
+            *(
+                (key, dream_generator, True)
+                for operation, key in DREAM_PROMPT_KEYS.items()
+                if operation in enabled_dream_operations
+                or (dream_generator is not None and config.runtime.dream_enabled)
+            ),
             *(
                 (f"topic_memory.{stage}", None, object())
                 for stage in ("probe", "global", "planner", "evolve", "temporary", "reduce", "reconcile")
@@ -816,7 +823,7 @@ async def open_builtin_runtime(  # noqa: C901
                 ],
             },
         )
-        configured_operations = dream_operations(config)
+        configured_operations = enabled_dream_operations
         if dream_generator is not None and config.runtime.dream_enabled:
             registered_families = {binding.artifact_family for binding in processing_bindings}
             configured_operations = tuple(
@@ -1536,6 +1543,7 @@ async def _dream_generator(
         ),
         model_settings=model_settings,
         name="artifact_dreaming",
+        prompt_key=lambda value: DREAM_PROMPT_KEYS.get(value.operation),
     )
     return LLMDreamGenerator(
         UsageReportingStructuredGenerator(generator),
@@ -1648,6 +1656,7 @@ async def _generation_pipelines(
                 "experience.generate",
                 "skill.generate",
                 "handoff.generate",
+                *DREAM_PROMPT_KEYS.values(),
                 *(
                     f"topic_memory.{stage}"
                     for stage in ("probe", "global", "planner", "evolve", "temporary", "reduce", "reconcile")

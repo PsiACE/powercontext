@@ -16,8 +16,8 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import wraps
@@ -50,6 +50,29 @@ def current_prompt(key: str, /) -> ResolvedPrompt | None:
     """Read only an operation-bound selection, never a mutable global head."""
 
     return next((selection for selection in reversed(_SELECTIONS.get()) if selection.key == key), None)
+
+
+@contextmanager
+def bind_prompt_selection(key: str, selection: ResolvedPrompt | None) -> Iterator[None]:
+    """Apply an already resolved selection without reading the current head."""
+
+    if selection is not None:
+        prefix = f"powercontext.prompt.{key}"
+        trace.get_current_span().set_attributes({
+            f"{prefix}.selection": selection.selection,
+            f"{prefix}.version": selection.selected_version,
+            f"{prefix}.definition_version": selection.definition_version,
+            f"{prefix}.builtin_version": selection.builtin_version,
+            f"{prefix}.compiled_digest": selection.compiled_digest,
+            f"{prefix}.demonstration_count": len(selection.demonstrations),
+        })
+    # Clear same-key outer bindings even for an unsupported component in a different Scope.
+    selections = tuple(item for item in _SELECTIONS.get() if item.key != key)
+    token = _SELECTIONS.set(selections if selection is None else (*selections, selection))
+    try:
+        yield
+    finally:
+        _SELECTIONS.reset(token)
 
 
 @dataclass(frozen=True)
@@ -158,23 +181,8 @@ class PromptService:
             yield existing
             return
         selection = await self.resolve(scope_id, key)
-        if selection is not None:
-            prefix = f"powercontext.prompt.{key}"
-            trace.get_current_span().set_attributes({
-                f"{prefix}.selection": selection.selection,
-                f"{prefix}.version": selection.selected_version,
-                f"{prefix}.definition_version": selection.definition_version,
-                f"{prefix}.builtin_version": selection.builtin_version,
-                f"{prefix}.compiled_digest": selection.compiled_digest,
-                f"{prefix}.demonstration_count": len(selection.demonstrations),
-            })
-        # Clear same-key outer bindings even for an unsupported component in a different Scope.
-        selections = tuple(item for item in _SELECTIONS.get() if item.key != key)
-        token = _SELECTIONS.set(selections if selection is None else (*selections, selection))
-        try:
+        with bind_prompt_selection(key, selection):
             yield selection
-        finally:
-            _SELECTIONS.reset(token)
 
     async def generate_demonstrations(
         self, key: str, request: GeneratePromptDemonstrations, /

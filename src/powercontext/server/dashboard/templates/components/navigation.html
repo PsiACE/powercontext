@@ -47,6 +47,11 @@ limitations under the License.
       </a></li>
       {% endfor %}
       {% endfor %}
+      {% if team_memory_enabled %}
+      <li class="nav-item {% if page == 'team-memory' %}active{% endif %}">
+        <a href="{{ link('team-memory', scope=none) }}" class="nav-link">{{ icon('methods') }}<span class="nav-link-title">{{ t['team-memory'] }}</span></a>
+      </li>
+      {% endif %}
       {% if plugin_pages %}<li class="nav-section" role="presentation">{{ t.nav_plugins }}</li>{% endif %}
       {% for item in plugin_pages %}
       {% set active = plugin_page and plugin_page.name == item.name %}

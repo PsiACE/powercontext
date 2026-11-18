@@ -82,7 +82,7 @@ class PromptDefinition:
                 output = self.output_type.model_validate_json(
                     json.dumps(demonstration.expected_output), strict=strict, extra="forbid"
                 )
-                validate_demonstration(value, output)
+                validate_demonstration(value, output, prompt_key=self.key)
         except ValueError:
             raise PromptError("prompt_definition_incompatible", during_inference=during_inference) from None
 

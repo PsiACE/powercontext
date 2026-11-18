@@ -517,6 +517,7 @@ def create_server_app(  # noqa: C901
         from powercontext.server.dashboard.runtime import runtime_configuration
 
         app.state.dashboard_runtime_configuration = runtime_configuration(config)
+        app.state.dashboard_team_memory_config = resolved.dashboard.team_memory_config
         mount_dashboard(app)
     return app
 

@@ -3738,6 +3738,9 @@ class PromptKey(StrEnum):
     TOPIC_MEMORY_REDUCE = "topic_memory.reduce"
     TOPIC_MEMORY_RECONCILE = "topic_memory.reconcile"
     PROFILE_GENERATE = "profile.generate"
+    DREAM_REFINE_EXPERIENCE = "dream.refine_experience"
+    DREAM_DERIVE_SKILL = "dream.derive_skill"
+    DREAM_REVISE_SKILL = "dream.revise_skill"
 
 
 class SchemaVersion(StrEnum):
@@ -5115,6 +5118,15 @@ class DreamRootEvidenceGroup(BaseModel):
     independence: DreamEvidenceIndependence = DreamEvidenceIndependence.UNKNOWN
 
 
+class DreamPrompt(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    key: PromptKey
+    artifact: Annotated[ArtifactReference | None, Field(...)]
+    compiled_digest: StrictStr
+
+
 class MergeArtifactsRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -6053,6 +6065,7 @@ class DreamRun(BaseModel):
     usage: DreamUsage | None = None
     budget: DreamBudget | None = None
     prompt_version: StrictStr = "powercontext.dream.v1.4"
+    prompt: DreamPrompt | None = None
     model_config_id: Annotated[StrictStr | None, Field(...)]
     historical_data: Annotated[
         dict[str, Any] | None,

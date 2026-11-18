@@ -19,7 +19,9 @@ from typing import Any
 
 from fastapi import Request
 
+from powercontext.builtin.dream.models import DREAM_PROMPT_KEYS
 from powercontext.server.dashboard.api import DashboardAPI, ReadError, segment
+from powercontext.server.dashboard.editing import can_edit_skill, skill_edit_fields
 from powercontext.server.dashboard.markdown import profile_html
 from powercontext.server.dashboard.navigation import positive_revision
 from powercontext.server.dashboard.pagination import PAGE_SIZE, cursor_links, list_links, list_page
@@ -167,6 +169,16 @@ async def load_record(api: DashboardAPI, request: Request, ctx: dict[str, Any], 
             selected=revision_number,
             cursor_key=f"{family}_revision_cursor",
         )
+        history = ctx["history"]
+        ctx["record_editable"] = (
+            family in {"experience", "skill"}
+            and history is not None
+            and history["can_rollback"]
+            and history["head"] == revision_number
+            and (family != "skill" or can_edit_skill(record))
+        )
+        if ctx["record_editable"]:
+            ctx["record_edit_fields"] = skill_edit_fields(record) if family == "skill" else record
 
 
 async def load_home(api: DashboardAPI, request: Request, ctx: dict[str, Any]) -> None:
@@ -257,11 +269,16 @@ async def load_prompts(api: DashboardAPI, request: Request, ctx: dict[str, Any])
         "experience.generate",
         "skill.generate",
         "handoff.generate",
+        *DREAM_PROMPT_KEYS.values(),
     )
+    editable = await api.allowed("scope.admin", {"type": "scope", "scope_id": ctx["scope"]})
     for value in await api.prompt_configurations(ctx["scope"], keys):
         if isinstance(value, ReadError):
             ctx["errors"].setdefault("prompts", value)
         else:
+            value["editable"] = (
+                editable and value["prompt_key"] in DREAM_PROMPT_KEYS.values() and value["status"] == "supported"
+            )
             ctx["data"]["prompts"].append(value)
     selected_key = request.query_params.get("prompt_key")
     if selected_key:

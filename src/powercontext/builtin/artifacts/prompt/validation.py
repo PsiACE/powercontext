@@ -72,6 +72,8 @@ from powercontext.builtin.artifacts.topic_memory.generation import (
     TopicMemoryTemporaryOutput,
 )
 from powercontext.builtin.artifacts.topic_memory.models import TopicMemoryContent
+from powercontext.builtin.dream.generation import DreamGenerationInput
+from powercontext.builtin.dream.models import DREAM_PROMPT_KEYS, DreamPlan
 from powercontext.sources import SourceRef
 
 
@@ -86,7 +88,9 @@ def _identities(values: Iterable[str]) -> set[str]:
     return set(items)
 
 
-def validate_demonstration(value: BaseModel, output: BaseModel) -> None:  # noqa: C901 - one branch per operation family
+def validate_demonstration(  # noqa: C901 - one branch per operation family
+    value: BaseModel, output: BaseModel, *, prompt_key: str | None = None
+) -> None:
     """Enforce relationships that independent input/output JSON schemas cannot express."""
     if isinstance(value, AtomicMemoryExtractionInput) and isinstance(output, AtomicMemoryExtractionOutput):
         evidence = _identities(item.evidence_id for item in value.evidence)
@@ -123,6 +127,10 @@ def validate_demonstration(value: BaseModel, output: BaseModel) -> None:  # noqa
                     for item in value.evidence
                 )
             )
+    elif isinstance(value, DreamGenerationInput) and isinstance(output, DreamPlan):
+        if prompt_key is not None:
+            _require(DREAM_PROMPT_KEYS.get(value.operation) == prompt_key)
+        _dream(value, output)
     elif isinstance(value, HandoffGenerationInput) and isinstance(output, HandoffGenerationOutput):
         _handoff(value, output)
     elif isinstance(value, TopicMemoryProbeInput) and isinstance(output, TopicMemoryProbeOutput):
@@ -139,6 +147,21 @@ def validate_demonstration(value: BaseModel, output: BaseModel) -> None:  # noqa
         _topic_memory_reduce(value, output)
     elif isinstance(value, TopicMemoryReconcileInput) and isinstance(output, TopicMemoryReconcileOutput):
         _topic_memory_reconcile(value, output)
+
+
+def _dream(value: DreamGenerationInput, output: DreamPlan) -> None:
+    evidence = {item.evidence_id: item.kind for item in value.evidence.evidence}
+    _identities(item.evidence_id for item in value.evidence.evidence)
+    target = value.target_evidence_id
+    if value.operation == "derive_skill":
+        _require(target is None and "experience" in evidence.values())
+    elif value.operation == "revise_skill":
+        _require(target is not None and evidence.get(target) == "skill")
+    elif target is not None:
+        _require(evidence.get(target) == "experience")
+    if output.outcome == "proposed":
+        _require(set(output.evidence_ids) <= evidence.keys() and any(ref != target for ref in output.evidence_ids))
+    output.validate_operation(value.operation, target is not None)
 
 
 def _memory_extraction(value: MemoryExtractionInput, output: MemoryExtractionOutput) -> None:

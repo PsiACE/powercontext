@@ -32,6 +32,7 @@ def validation_policy_digest(record: DreamRecord) -> str:
         "operation": spec.operation,
         "spec_version": spec.spec_version,
         "prompt_version": DREAM_PROMPT_VERSION,
+        **({"prompt": record.run.prompt.model_dump(mode="json")} if record.run.prompt is not None else {}),
         "profile_policy": None if record.profile_policy is None else record.profile_policy.model_dump(mode="json"),
     })
 

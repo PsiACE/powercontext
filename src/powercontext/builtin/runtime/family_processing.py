@@ -35,6 +35,7 @@ from powercontext.builtin.dream.bindings import (
     operations_for_binding,
 )
 from powercontext.builtin.dream.generation import DreamGenerator
+from powercontext.builtin.dream.models import DREAM_PROMPT_KEYS
 from powercontext.builtin.inference.usage import bind_usage_reporter
 from powercontext.builtin.persistence.dream import DreamRepository
 from powercontext.builtin.persistence.errors import ArtifactProcessingLeadershipLostError, GenerationConflictError
@@ -100,6 +101,7 @@ async def _run_family_worker(
     instrumentation = None if observation is None else observation.instrumentation
     tracing = None if observation is None else observation.tracing
     config = spec.config
+    operations = operations_for_binding(assignment.binding_name) if config.runtime.dream_enabled else ()
     async with AsyncExitStack() as resources:
         pipelines = await _generation_pipelines(
             config.inference, config.runtime, resources, instrumentation, BUILTIN_SOURCE_REGISTRY
@@ -131,6 +133,7 @@ async def _run_family_worker(
                         ("skill.generate", None, pipelines[4]),
                         ("handoff.generate", None, pipelines[5]),
                         ("memory.rerank", None, pipelines[6]),
+                        *((key, None, True) for operation, key in DREAM_PROMPT_KEYS.items() if operation in operations),
                         *(
                             (f"topic_memory.{stage}", None, object())
                             for stage in ("probe", "global", "planner", "evolve", "temporary", "reduce", "reconcile")
@@ -153,8 +156,7 @@ async def _run_family_worker(
                 open_worker_security(spec.worker_security, contexts.database)
             )
         generator = None
-        operations = operations_for_binding(assignment.binding_name)
-        if operations and config.runtime.dream_enabled:
+        if operations:
             async with contexts.database.transaction() as connection:
                 record = await DreamRepository().next_pending(
                     connection,

@@ -5,7 +5,7 @@ description: "Dashboard 在已保存内容的阅读、Scope 边界呈现和版�
 
 # Dashboard 设计原则
 
-Dashboard 是 PowerContext 中供个人使用和演示的内容查看器，默认关闭，与 Server 共用访问模式：本地可免认证访问，启用认证时要求静态 token。这份文档供开发和评审人员判断页面该展示什么、如何组织阅读，以及一次改动是否保留了用户需要的行为。接口能力以 `openapi/powercontext.yaml` 和服务实现为依据。
+Dashboard 用于阅读和管理 Scope 内容，默认关闭，与 Server 共用访问模式。本地可免认证访问，强制鉴权使用内置静态 token 或身份映射文件。这份文档供开发和评审人员判断页面该展示什么、如何组织阅读，以及一次改动是否保留了用户需要的行为。接口能力以 `openapi/powercontext.yaml` 和服务实现为依据。
 
 ## Dashboard 帮助用户完成什么
 
@@ -135,7 +135,7 @@ Home 的记忆、交接、经验和技能可以独立阅读。一类内容缺失
 
 ## 启用与访问
 
-通过 `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=true` 启用 Dashboard。本地 `ACCESS_MODE=disabled` 时直接访问，无需 token；`ACCESS_MODE=enforced` 时要求 `AUTH_TOKEN`，使用内置静态 Bearer 身份，所有 token 持有者共享同一权限。注入认证或授权 Provider 的团队部署必须关闭它。页面遵循服务的访问模式和当前权限，不提供成员或角色管理。个人启用步骤见[安装和运行](../docs/get-started/install-and-run.md)。
+通过 `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=true` 启用 Dashboard。本地 `ACCESS_MODE=disabled` 时直接访问，无需 token。`ACCESS_MODE=enforced` 时可以用 `AUTH_TOKEN` 配置单一身份，或用 `AUTH_IDENTITIES_FILE` 配置多个身份。注入认证或授权 Provider 的部署保持 Dashboard 关闭。页面沿用当前调用者权限，Access 绑定继续通过 Server 的 Access API 管理。团队启用步骤见[Scope 与访问控制](../docs/workflows/scopes-and-access.md#团队使用入口)。
 
 ## 可见行为验收
 

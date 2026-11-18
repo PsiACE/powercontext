@@ -27,7 +27,7 @@ from powercontext.builtin.artifacts.atomic_memory.models import AtomicMemoryCont
 from powercontext.builtin.artifacts.experience import ExperienceContent
 from powercontext.builtin.artifacts.handoff.models import HandoffContent
 from powercontext.builtin.artifacts.profile.models import ProfileDreamPolicy, ProfileWriteContent
-from powercontext.builtin.artifacts.prompt.models import PROMPT_KEYS, PromptContent
+from powercontext.builtin.artifacts.prompt.models import PROMPT_KEYS, PromptContent, PromptKey
 from powercontext.builtin.artifacts.skill import SkillContent
 from powercontext.builtin.artifacts.topic_memory.models import TopicMemoryContent
 from powercontext.builtin.catalog_changes.models import TagChangeProposal, TagDreamTarget
@@ -56,6 +56,11 @@ DreamStatus = Literal["queued", "running", "succeeded", "failed"]
 DreamOutcome = Literal["proposed", "no_change", "needs_evidence"]
 DreamIntent = Literal["create", "corroborate", "refine", "correct", "derive"]
 DREAM_PROMPT_VERSION = "powercontext.dream.v1.4"
+DREAM_PROMPT_KEYS: dict[DreamOperation, PromptKey] = {
+    "refine_experience": "dream.refine_experience",
+    "derive_skill": "dream.derive_skill",
+    "revise_skill": "dream.revise_skill",
+}
 
 
 class DreamError(PowerContextError, ValueError):
@@ -208,6 +213,14 @@ class DreamCandidateRef(BaseModel):
     version: int = Field(ge=1)
 
 
+class DreamPrompt(BaseModel):
+    """Identity of the Prompt selected at admission, without its instructions."""
+
+    key: PromptKey
+    artifact: ArtifactRef | None
+    compiled_digest: str
+
+
 class DreamRun(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -229,6 +242,7 @@ class DreamRun(BaseModel):
     usage: DreamUsage = Field(default_factory=DreamUsage)
     budget: DreamBudget = Field(default_factory=DreamBudget)
     prompt_version: str = DREAM_PROMPT_VERSION
+    prompt: DreamPrompt | None = Field(default=None, exclude_if=lambda value: value is None)
     model_config_id: str | None = None
     reused: bool = False
     historical_data: dict[str, JsonValue] | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -301,45 +315,45 @@ class DreamPlan(BaseModel):
             raise DreamError("invalid_generation_output")
         return self
 
-    def validate_operation(self, request: CreateDreamRunRequest) -> None:  # noqa: C901 - explicit operation contracts
+    def validate_operation(self, operation: DreamOperation, replacing: bool) -> None:  # noqa: C901
         if self.outcome != "proposed":
             return
-        if request.operation == "derive_skill":
+        if operation == "derive_skill":
             valid = (
                 isinstance(self.proposal, SkillContent) and self.intent == "derive" and self.proposal.package is None
             )
-        elif request.operation == "revise_skill":
+        elif operation == "revise_skill":
             valid = (
                 isinstance(self.proposal, SkillContent) and self.intent == "correct" and self.proposal.package is None
             )
-        elif request.operation == "revise_profile":
+        elif operation == "revise_profile":
             valid = (
                 isinstance(self.proposal, ProfileWriteContent)
                 and self.proposal.restored_from_revision is None
                 and self.intent == "correct"
             )
-        elif request.operation == "revise_memory":
+        elif operation == "revise_memory":
             valid = (
                 isinstance(self.proposal, AtomicMemoryContent)
                 and self.intent == "correct"
                 and self.proposal.creation is None
             )
-        elif request.operation == "revise_topic_memory":
+        elif operation == "revise_topic_memory":
             valid = isinstance(self.proposal, TopicMemoryContent) and self.intent == "correct"
-        elif request.operation == "refresh_handoff":
+        elif operation == "refresh_handoff":
             valid = (
                 isinstance(self.proposal, HandoffContent)
                 and self.proposal.generation is None
                 and self.intent == "correct"
             )
-        elif request.operation == "revise_prompt":
+        elif operation == "revise_prompt":
             valid = (
                 isinstance(self.proposal, PromptContent) and self.proposal.mode == "custom" and self.intent == "correct"
             )
-        elif request.operation == "revise_tags":
+        elif operation == "revise_tags":
             valid = isinstance(self.proposal, TagChangeProposal) and self.intent == "correct"
         else:
-            intents = {"create"} if request.target is None else {"corroborate", "refine", "correct"}
+            intents = {"corroborate", "refine", "correct"} if replacing else {"create"}
             valid = isinstance(self.proposal, ExperienceContent) and self.intent in intents
         if not valid:
             raise DreamError("invalid_generation_output")

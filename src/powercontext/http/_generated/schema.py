@@ -6455,6 +6455,9 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                                 "topic_memory.reduce",
                                 "topic_memory.reconcile",
                                 "profile.generate",
+                                "dream.refine_experience",
+                                "dream.derive_skill",
+                                "dream.revise_skill",
                             ],
                         },
                     },
@@ -8214,6 +8217,19 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                 "type": "object",
                 "required": ["group_id", "sources"],
             },
+            "DreamPrompt": {
+                "properties": {
+                    "key": {"$ref": "#/components/schemas/PromptKey"},
+                    "artifact": {"$ref": "#/components/schemas/ArtifactReference", "nullable": True},
+                    "compiled_digest": {"type": "string"},
+                },
+                "additionalProperties": False,
+                "type": "object",
+                "required": ["key", "artifact", "compiled_digest"],
+                "description": "Exact effective Prompt selected when "
+                "the Dream run was accepted. Contains "
+                "no instructions.",
+            },
             "DreamRun": {
                 "properties": {
                     "tag_target": {"$ref": "#/components/schemas/TagDreamTarget", "nullable": True},
@@ -8235,6 +8251,7 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     "usage": {"$ref": "#/components/schemas/DreamUsage"},
                     "budget": {"$ref": "#/components/schemas/DreamBudget"},
                     "prompt_version": {"type": "string", "default": "powercontext.dream.v1.4"},
+                    "prompt": {"$ref": "#/components/schemas/DreamPrompt", "nullable": True},
                     "model_config_id": {"type": "string", "nullable": True},
                     "historical_data": {
                         "additionalProperties": True,
@@ -14987,6 +15004,9 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                     "topic_memory.reduce",
                     "topic_memory.reconcile",
                     "profile.generate",
+                    "dream.refine_experience",
+                    "dream.derive_skill",
+                    "dream.revise_skill",
                 ],
             },
             "PromptContent": {

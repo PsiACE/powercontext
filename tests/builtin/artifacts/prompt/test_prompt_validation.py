@@ -124,6 +124,31 @@ def _case(key: str) -> dict[str, Any]:  # noqa: C901 - one branch per prompt key
             "input": {"evidence": [{"evidence_id": "source:1", "kind": "source", "content": "Verified preflight."}]},
             "expected_output": {"proposal": proposal},
         }
+    if key.startswith("dream."):
+        operation = key.split(".", 1)[1]
+        evidence = [{"evidence_id": "experience:1", "kind": "experience", "text": "Checked the release ports."}]
+        target = None
+        if operation == "revise_skill":
+            target = "skill:1"
+            evidence.append({"evidence_id": target, "kind": "skill", "text": "Check the release ports."})
+        return {
+            "input": {
+                "operation": operation,
+                "evidence": {"evidence": evidence, "root_groups": [], "incomplete": False},
+                "target_evidence_id": target,
+            },
+            "expected_output": {
+                "outcome": "proposed",
+                "reason": "The observed port checks can be reused.",
+                "intent": {"derive_skill": "derive", "refine_experience": "create", "revise_skill": "correct"}[
+                    operation
+                ],
+                "proposal": _EXPERIENCE
+                if operation == "refine_experience"
+                else _case("skill.generate")["expected_output"]["proposal"],
+                "evidence_ids": ["experience:1"],
+            },
+        }
     if key == "topic_memory.probe":
         return {
             "input": {"evidence": [{"evidence_id": "e1", "source_type": "source", "content": "Ports are checked."}]},
@@ -211,6 +236,13 @@ def test_valid_demonstrations_preserve_their_original_json(key: str) -> None:
     original = content.model_dump_json()
     PromptRegistry(builtin_prompt_definitions(), supported=frozenset(PROMPT_KEYS)).validate(key, content)
     assert content.model_dump_json() == original
+
+
+def test_dream_prompt_rejects_demonstration_for_a_different_operation() -> None:
+    definition = PromptRegistry(builtin_prompt_definitions()).get("dream.derive_skill")
+    with pytest.raises(PromptError) as caught:
+        definition.validate(_content(_case("dream.refine_experience")))
+    assert caught.value.code == "prompt_definition_incompatible"
 
 
 def _atomic_artifact_case() -> dict[str, Any]:

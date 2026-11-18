@@ -57,7 +57,7 @@ class DreamOperationSpec:
     commit_adapter: str
     effect: DreamEffect = "review_then_publish"
     spec_version: str = "powercontext.dream.operation.v1"
-    validator: Callable[[DreamPlan, CreateDreamRunRequest], None] = DreamPlan.validate_operation
+    validator: Callable[[DreamPlan, DreamOperation, bool], None] = DreamPlan.validate_operation
     output_kind: Literal["candidate", "tag_candidate"] = "candidate"
 
     @property

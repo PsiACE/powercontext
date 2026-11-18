@@ -47,8 +47,11 @@ Scope 选择项目上下文边界。其不透明 ID 用于标识数据，不负�
 
 ## 团队使用入口
 
-团队通过 API、MCP 或宿主集成使用各自的身份与权限。Dashboard 仅用于个人和演示部署，可选用静态 token 鉴权，
-不作为 RBAC 团队入口；团队部署保持 `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=false`。
+团队通过 API、MCP、宿主集成和 Dashboard 使用各自的身份与权限。启用 Dashboard 多用户访问时，在强制鉴权模式配置
+内置身份映射文件，每位用户使用自己的 token 登录。Dashboard 调用的 Scope 和 Artifact API 与其他客户端相同。
+
+将 `POWERCONTEXT_SERVER_DASHBOARD_TEAM_MEMORY_CONFIG` 指向业务执行器的 JSON 配置后，可以在 Dashboard 打开已配置的
+团队或项目 Scope。Scope 管理员可以切换已配置的 Experience 投递路线或 Dream 操作。路线和证据选项在业务执行器配置中维护。
 
 ## 恢复外部所有权写入
 
