@@ -237,6 +237,13 @@ class PluginSpec(BaseModel):
         return self
 
 
+class ApplicationPluginSpec(PluginSpec):
+    """A plugin that provides business routes without registering a Source or Artifact family."""
+
+    kind: Literal["application"] = "application"
+    api: PluginApiSpec
+
+
 class ArtifactPluginSpec(PluginSpec):
     """The data part of an Artifact plugin's declaration: what core needs before it runs plugin code."""
 
@@ -450,7 +457,7 @@ class PluginContext:
 
     async def require(
         self,
-        action: Literal["scope.read", "scope.contribute", "server.admin", "artifact.write"],
+        action: Literal["scope.read", "scope.contribute", "scope.admin", "server.admin", "artifact.write"],
         scope_id: str | None = None,
         *,
         artifact_id: str | None = None,
@@ -461,7 +468,7 @@ class PluginContext:
 
     async def allowed(
         self,
-        action: Literal["scope.read", "scope.contribute", "server.admin", "artifact.write"],
+        action: Literal["scope.read", "scope.contribute", "scope.admin", "server.admin", "artifact.write"],
         scope_id: str | None = None,
         *,
         artifact_id: str | None = None,
@@ -501,6 +508,8 @@ class PluginScope(BaseModel):
 
 
 class PluginScopes(Protocol):
+    async def get(self, scope_id: str, /) -> PluginScope | None: ...
+
     async def create(self, *, title: str, summary: str, idempotency_key: str) -> PluginScope: ...
 
     async def update(self, scope_id: str, /, *, expected_version: int, title: str, summary: str) -> PluginScope: ...
@@ -749,6 +758,37 @@ class ApiError(Exception):
 USER_CHANGE_METHODS = ("create_artifact", "update_artifact", "merge_artifacts", "forget_artifact", "restore_artifact")
 
 
+class CoreCall(BaseModel):
+    """Run one built-in operation in an application route's Scope, under the caller's identity."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    operation: Literal[
+        "artifact_list",
+        "artifact_revision",
+        "artifact_replace",
+        "artifact_can_write",
+        "prompt_get",
+        "prompt_create",
+        "candidates_list",
+        "candidate_get",
+        "candidate_approve",
+        "candidate_reject",
+    ]
+    family: Literal["experience", "skill", "prompt"] | None = None
+    identifier: Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$")] | None = None
+    revision: Annotated[int, Field(ge=1)] | None = None
+    arguments: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class ApplicationPlugin(ApplicationPluginSpec):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    setup: Callable[[PluginContext], Awaitable[Any]] = Field(exclude=True)
+    api: PluginApi
+    upgrade: Callable[[PluginContext], Awaitable[None]] | None = Field(default=None, exclude=True)
+
+
 class ArtifactPlugin(ArtifactPluginSpec):
     """The declaration ``plugin.py`` assigns to ``plugin``; the plugin name is its directory name."""
 
@@ -967,6 +1007,8 @@ __all__ = [
     "AccessDenied",
     "ApiError",
     "ApiRequest",
+    "ApplicationPlugin",
+    "ApplicationPluginSpec",
     "ArtifactChange",
     "ArtifactGenerator",
     "ArtifactPage",
@@ -984,6 +1026,7 @@ __all__ = [
     "CollectResult",
     "CollectTarget",
     "CollectedItem",
+    "CoreCall",
     "CreateRequest",
     "Cron",
     "ForgetRequest",

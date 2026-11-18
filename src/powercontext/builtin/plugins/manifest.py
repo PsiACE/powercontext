@@ -15,7 +15,7 @@
 """Plugin declarations and module loading shared by the Server check and Workers.
 
 A plugin is a directory named after the plugin that contains ``plugin.py``. Importing
-it must assign an ``ArtifactPlugin`` to ``plugin``. The Server imports user code only
+it must assign a plugin declaration to ``plugin``. The Server imports user code only
 in a child process; the declaration crosses process boundaries as ``PluginManifest``.
 """
 
@@ -32,15 +32,25 @@ from pathlib import Path, PurePosixPath
 from types import ModuleType
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, ValidationError
 
-from powercontext.plugins import ArtifactPlugin, ArtifactPluginSpec, PluginSpec, SourcePlugin, SourcePluginSpec
+from powercontext.plugins import (
+    ApplicationPlugin,
+    ApplicationPluginSpec,
+    ArtifactPlugin,
+    ArtifactPluginSpec,
+    PluginSpec,
+    SourcePlugin,
+    SourcePluginSpec,
+)
 
 CHECK_TIMEOUT_SECONDS = 60
 ENTRY_FILE = "plugin.py"
 _NAME = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 # MCP clients commonly reject longer tool names.
 MCP_TOOL_NAME_LIMIT = 64
+ManifestSpec = Annotated[ApplicationPluginSpec | ArtifactPluginSpec | SourcePluginSpec, Field(discriminator="kind")]
+_SPEC_ADAPTER: TypeAdapter[ManifestSpec] = TypeAdapter(ManifestSpec)
 
 
 class PluginConfigError(ValueError):
@@ -53,7 +63,7 @@ class PluginManifest(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     name: str = Field(pattern=_NAME.pattern)
-    spec: Annotated[ArtifactPluginSpec | SourcePluginSpec, Field(discriminator="kind")]
+    spec: ManifestSpec
     # Content digest of the plugin directory when it was checked; see ``code_fingerprint``.
     fingerprint: str = ""
     # Declarative manifests of the Source Definitions the plugin submits through its routes.
@@ -143,7 +153,9 @@ def load_module(directory: Path, name: str) -> ModuleType:
     return module
 
 
-def load_plugin(directory: Path, name: str | None = None) -> tuple[PluginManifest, ArtifactPlugin | SourcePlugin]:
+def load_plugin(
+    directory: Path, name: str | None = None
+) -> tuple[PluginManifest, ApplicationPlugin | ArtifactPlugin | SourcePlugin]:
     """Import ``plugin.py`` and validate its declaration without calling the factory.
 
     ``name`` defaults to the directory name; a version snapshot passes the plugin's name.
@@ -153,37 +165,36 @@ def load_plugin(directory: Path, name: str | None = None) -> tuple[PluginManifes
     if _NAME.fullmatch(name) is None:
         raise PluginConfigError("the directory name is not a valid plugin name")  # noqa: TRY003
     declaration = getattr(load_module(directory, name), "plugin", None)
-    if not isinstance(declaration, ArtifactPlugin | SourcePlugin):
-        raise PluginConfigError(f"{ENTRY_FILE} must assign an ArtifactPlugin or a SourcePlugin to plugin")  # noqa: TRY003
+    if not isinstance(declaration, ApplicationPlugin | ArtifactPlugin | SourcePlugin):
+        raise PluginConfigError(f"{ENTRY_FILE} must assign a plugin declaration to plugin")  # noqa: TRY003
     for function in (declaration.setup, declaration.upgrade):
         if function is not None and not inspect.iscoroutinefunction(function):
             raise PluginConfigError("setup and upgrade must be async functions")  # noqa: TRY003
-    model: type[PluginSpec] = ArtifactPluginSpec if isinstance(declaration, ArtifactPlugin) else SourcePluginSpec
     try:
-        spec = model.model_validate(declaration.model_dump(mode="json"))
+        manifest_spec = _SPEC_ADAPTER.validate_python(declaration.model_dump(mode="json"))
     except ValidationError as error:
         fields = ", ".join(".".join(str(part) for part in item["loc"]) or "plugin" for item in error.errors())
         raise PluginConfigError(f"invalid declaration fields: {fields}") from error  # noqa: TRY003
-    _check_routes_and_pages(directory, name, spec)
+    _check_routes_and_pages(directory, name, manifest_spec)
     from powercontext.sources.observations import manifest_for_definition
 
     try:
         source_manifests = tuple(
             manifest_for_definition(definition).model_dump(mode="json", by_alias=True)
-            for definition in declaration.definitions
+            for definition in (() if isinstance(declaration, ApplicationPlugin) else declaration.definitions)
         )
     except Exception as error:
         raise PluginConfigError("invalid Source Definitions") from error  # noqa: TRY003
     declared = {
         "name": name,
-        "spec": spec.model_dump(mode="json"),
+        "spec": manifest_spec.model_dump(mode="json"),
         "source_manifests": source_manifests,
         "upgrade": declaration.upgrade is not None,
     }
     return (
         PluginManifest(
             name=name,
-            spec=spec,
+            spec=manifest_spec,
             fingerprint=code_fingerprint(directory),
             source_manifests=source_manifests,
             declaration_digest=hashlib.sha256(json.dumps(declared, sort_keys=True).encode()).hexdigest(),

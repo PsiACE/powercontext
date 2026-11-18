@@ -684,6 +684,7 @@ class ArtifactDreamingOperationCapability(BaseModel):
 class PluginKind(StrEnum):
     ARTIFACT = "artifact"
     SOURCE = "source"
+    APPLICATION = "application"
 
 
 class PluginLoadStatus(StrEnum):

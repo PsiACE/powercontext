@@ -15,6 +15,7 @@
 """Validate local reading destinations independently of record selection."""
 
 import json
+import re
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from fastapi import Request
@@ -40,7 +41,7 @@ def _has_controls(value: str) -> bool:
 
 
 def _parameters(
-    raw: str, maximum: int, *, backslash_values: frozenset[str] = frozenset()
+    raw: str, maximum: int, *, backslash_values: frozenset[str] = frozenset(), optional_scope: bool = False
 ) -> tuple[str, dict[str, str]]:
     if len(raw.encode()) > maximum or _has_controls(raw):
         raise ValueError
@@ -54,7 +55,7 @@ def _parameters(
     ):
         raise ValueError
     scope = params.get("scope", "")
-    if not scope.strip() or len(scope) > 256:
+    if (not scope.strip() and not (optional_scope and scope == "")) or len(scope) > 256:
         raise ValueError
     if (
         params.get("lang", "zh") not in {"zh", "en"}
@@ -142,11 +143,12 @@ def reading_return(raw: str | None) -> str | None:
     if not raw:
         return None
     try:
-        path, params = _parameters(raw, 16384)
-        if path in {"/dashboard/home", "/dashboard/team-memory"}:
+        plugin = re.fullmatch(r"/dashboard/plugins/[a-z][a-z0-9-]{0,63}", urlsplit(raw).path) is not None
+        path, params = _parameters(raw, 16384, optional_scope=plugin)
+        if path == "/dashboard/home" or plugin:
             if params.keys() - COMMON:
                 return None
-            return path + "?" + urlencode(params)
+            return path + ("?" + urlencode(params) if params else "")
         if path not in {"/dashboard/profile", "/dashboard/handoff-detail", "/dashboard/notes"}:
             return None
         allowed = COMMON | {"revision", "return_to"}

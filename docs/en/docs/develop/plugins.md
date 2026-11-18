@@ -335,6 +335,12 @@ To provide only Source types without generating Artifacts, or to collect continu
 
 ## Provide APIs
 
+An `ApplicationPlugin` declares routes and optional Dashboard pages. Use it for a business application that works
+with existing Core data. It registers no Artifact family, Source definitions, or processing binding. A Scope-bound
+application route can return a `CoreCall` for one supported built-in operation. The Server binds the Scope to the
+route parameter and applies the ordinary caller permission and version checks. `ctx.scopes.get(scope_id)` reads an
+existing Scope with `scope.read`. Application routes can check settings changes with `ctx.require("scope.admin", scope_id)`.
+
 A plugin can declare its own HTTP routes; handlers are async methods of the plugin object:
 
 ```python

@@ -7,6 +7,17 @@ description: Deliver Experience into a shared Scope and submit Dream proposals f
 
 Use an ordinary Scope for each team or project. Run the automation alongside the Server using its public Client API. Configure the runner's own identity with the permissions for each action. For publication, the identity needs source read access for discovery, `artifact.share` on the Experience, and `scope.admin` on the destination. Dream admission uses the same permissions as a regular Dream request, including write permission on any revision target. Keep the API token in the runner environment.
 
+## Install the workspace
+
+Deploy the repository's `plugins/team-memory` directory under the Server's plugin directory. Set
+`POWERCONTEXT_SERVER_PLUGINS_DIR` to that parent directory and `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=true` to
+show the workspace. Set `POWERCONTEXT_TEAM_MEMORY_CONFIG` to the absolute path of the same JSON file passed to
+the runner. The default is `team-memory.json` in the PowerContext data directory.
+
+Open **Plugins → Team and project memory** at `/dashboard/plugins/team-memory`. Artifact revisions, Dream Prompts,
+and Review are accessed with the caller's current permissions. The plugin declares its API below
+`/v1/plugins/team-memory/api/` and publishes its route schema at `/v1/plugins/team-memory/openapi.json`.
+
 ## Configure publication and Dream
 
 Create a JSON file that the operator and runner can access. Replace the example Scope and Artifact IDs with actual IDs. Omit an operation to leave it disabled.

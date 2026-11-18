@@ -311,6 +311,11 @@ plugin = ArtifactPlugin(
 
 ## 提供接口
 
+`ApplicationPlugin` 声明业务路由和可选的 Dashboard 页面，适用于复用现有 Core 数据的应用。它不注册 Artifact family、
+Source 定义或处理绑定。绑定 Scope 的应用路由可以返回 `CoreCall`，执行一项受支持的内置操作。Server 按路由参数绑定 Scope，
+并沿用当前调用者的权限和版本检查。`ctx.scopes.get(scope_id)` 按 `scope.read` 读取已有 Scope。应用路由可用
+`ctx.require("scope.admin", scope_id)` 检查设置变更权限。
+
 插件可以声明自己的 HTTP 路由，处理函数是插件对象上的 async 方法：
 
 ```python

@@ -132,7 +132,7 @@ still occupies an HTTP slot until it finishes; reserve other slots for concurren
 | `POWERCONTEXT_SERVER_MCP_ENABLED` | `true` | Enable Streamable HTTP MCP |
 | `POWERCONTEXT_SERVER_MCP_PATH` | `/mcp` | MCP path |
 | `POWERCONTEXT_SERVER_DASHBOARD_ENABLED` | `false` | Enable Dashboard. Local `ACCESS_MODE=disabled` needs no token. Enforced mode uses the built-in Bearer token or identity map. Injected authentication or authorization providers are unsupported. |
-| `POWERCONTEXT_SERVER_DASHBOARD_TEAM_MEMORY_CONFIG` | Unset | Path to the team memory runner's JSON configuration. Dashboard shows readable configured Scopes and lets their administrators change existing automation settings. |
+| `POWERCONTEXT_TEAM_MEMORY_CONFIG` | Team memory data directory | The installed team memory plugin's shared JSON configuration path. |
 | `POWERCONTEXT_SERVER_AUTH_ENABLED` | `false` | Legacy static bearer switch; `true` maps to `ACCESS_MODE=enforced` and requires `AUTH_TOKEN` |
 | `POWERCONTEXT_SERVER_AUTH_TOKEN` | unset | Legacy static bearer token; used as compatibility authentication and mapped to the built-in administrator when no Authentication Provider is injected |
 | `POWERCONTEXT_SERVER_ACCESS_MODE` | `disabled` | The only supported Access switch: `disabled` or `enforced` |

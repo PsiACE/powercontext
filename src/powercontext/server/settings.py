@@ -171,7 +171,6 @@ class DashboardConfig(BaseModel):
     """Optional UI sharing the Server access mode."""
 
     enabled: bool = False
-    team_memory_config: Path | None = None
 
 
 class AccessControlConfig(BaseModel):

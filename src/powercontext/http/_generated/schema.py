@@ -8424,7 +8424,7 @@ OPENAPI_SCHEMA: dict[str, JsonValue] = {
                 "type": "object",
                 "required": ["operation", "output_kind", "effect"],
             },
-            "PluginKind": {"type": "string", "enum": ["artifact", "source"]},
+            "PluginKind": {"type": "string", "enum": ["artifact", "source", "application"]},
             "PluginLoadStatus": {"type": "string", "enum": ["loaded", "failed"]},
             "PluginTrigger": {"type": "string", "enum": ["schedule", "sources"]},
             "PluginRoute": {

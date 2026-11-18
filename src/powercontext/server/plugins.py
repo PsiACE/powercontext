@@ -163,7 +163,7 @@ class _Plugin:
         scopes = artifact.scopes if artifact is not None else None if source is None else source.scopes
         return PluginState.model_validate({
             "name": self.name,
-            "kind": "source" if source is not None else "artifact",
+            "kind": "artifact" if spec is None else spec.kind,
             "status": "failed" if self.failure is not None else "loaded",
             "error": self.failure,
             "family": None if artifact is None else artifact.family,
@@ -927,12 +927,14 @@ class PluginManager:
                 await repository.register(connection, definition)
 
     async def _tick(self, manifest: PluginManifest, seconds: float) -> None:
+        artifact, source = manifest.artifact, manifest.source
+        scopes = artifact.scopes if artifact is not None else source.scopes if source is not None else None
         intents = ArtifactProcessingIntentRepository()
         while True:
             await asyncio.sleep(seconds)
             try:
                 async with self.database.transaction() as connection:
-                    for scope_id in manifest.spec.scopes or ():
+                    for scope_id in scopes or ():
                         await intents.request(connection, scope_id, manifest.binding_name)
                 if self.supervisor is not None:
                     self.supervisor.wake(manifest.binding_name)

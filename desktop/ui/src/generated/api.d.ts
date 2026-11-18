@@ -3414,7 +3414,7 @@ export interface components {
             effect: "review_then_publish" | "review_then_publish_configuration" | "review_then_replace_tags";
         };
         /** @enum {string} */
-        PluginKind: "artifact" | "source";
+        PluginKind: "artifact" | "source" | "application";
         /** @enum {string} */
         PluginLoadStatus: "loaded" | "failed";
         /** @enum {string} */

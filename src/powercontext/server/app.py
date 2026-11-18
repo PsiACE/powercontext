@@ -3866,6 +3866,13 @@ async def call_plugin_api(name: str, path: str, http_request: Request) -> Respon
         operation=f"plugin:{name}:{route.handler}",
     )
     kind = result[0]
+    if kind == "core":
+        from powercontext.plugins import ApplicationPluginSpec, CoreCall
+        from powercontext.server.plugin_core import call_core
+
+        if not isinstance(manifest.spec, ApplicationPluginSpec) or route.scope_param is None or route.mcp:
+            raise PluginCallError(500, "plugin_error", "A Core operation requires a scoped application route.")
+        return await call_core(http_request, matched.groupdict()[route.scope_param], CoreCall.model_validate(result[1]))
     if kind == "none":
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     if kind == "binary":

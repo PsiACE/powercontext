@@ -58,9 +58,8 @@ Teams use the API, MCP, host integrations, and Dashboard with their own identiti
 Dashboard for distinct users, configure the built-in identity map in enforced mode and have each user sign in with
 their own token. The Dashboard calls the same Scope and Artifact APIs as other clients.
 
-Set `POWERCONTEXT_SERVER_DASHBOARD_TEAM_MEMORY_CONFIG` to the business runner's JSON configuration to open configured
-team and project Scopes from the Dashboard. A Scope administrator may toggle a preconfigured outbound Experience
-route or a Dream operation. Configure routes and evidence selections through the business runner's configuration.
+Install the [team memory plugin](team-memory-automation.md) to open configured Scope workspaces from Dashboard.
+Each workspace keeps Experience, Skill, Dream Prompts, Review, and automation settings in the plugin.
 
 ## Recover external ownership writes
 

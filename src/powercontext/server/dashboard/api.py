@@ -347,6 +347,13 @@ class DashboardAPI:
                 "next_cursor": None,
                 "search_limited": len(result["results"]) == SEARCH_LIMIT,
             }
+        return await self.artifact_directory(scope, family, limit=limit, cursor=cursor)
+
+    async def artifact_directory(
+        self, scope: str, family: str, *, limit: int, cursor: str | None = None
+    ) -> dict[str, Any]:
+        """Read a page of current, authorized content from one Scope and family."""
+
         if self.builtin is None:
             url = httpx.URL(f"/v1/scopes/{segment(scope)}/artifacts/{family}", params={"limit": limit})
             page = await self.read(str(url.copy_add_param("cursor", cursor) if cursor else url))

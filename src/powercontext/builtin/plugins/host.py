@@ -66,9 +66,12 @@ from powercontext.plugins import (
     AccessDenied,
     ApiError,
     ApiRequest,
+    ApplicationPlugin,
+    ApplicationPluginSpec,
     ArtifactPluginSpec,
     BinaryResponse,
     Caller,
+    CoreCall,
     CreateRequest,
     ForgetRequest,
     InvalidContent,
@@ -241,7 +244,7 @@ class _Host:
             resources,
             connection_options=getattr(profile, "connection_options", None),
         )
-        if declaration.definitions:
+        if not isinstance(declaration, ApplicationPlugin) and declaration.definitions:
             from powercontext.sources.definitions import SourceDefinitionRegistry
 
             self.definitions = SourceDefinitionRegistry(declaration.definitions)
@@ -597,6 +600,10 @@ class _Host:
             caller=self.caller(),
         )
         result = await getattr(self.plugin, route.handler)(api_request)
+        if isinstance(result, CoreCall):
+            if isinstance(self.manifest.spec, ApplicationPluginSpec) and scope_id is not None and not route.mcp:
+                return HostResponse(request.id, "ok", result=("core", result.model_dump(mode="json")))
+            raise PluginContractError("Core operations need a scoped application route")  # noqa: TRY003
         if result is None:
             return HostResponse(request.id, "ok", result=("none", None))
         if isinstance(result, BinaryResponse):
@@ -617,7 +624,7 @@ class _Host:
     async def require(self, action: str, scope_id: str | None, *, artifact_id: str | None = None) -> None:
         self._no_caller()
         call = _CURRENT.get()
-        if action in {"scope.read", "scope.contribute", "artifact.write"} and scope_id is None:
+        if action in {"scope.read", "scope.contribute", "scope.admin", "artifact.write"} and scope_id is None:
             raise ValueError("Scope and Artifact permissions need a scope_id")  # noqa: TRY003
         if (action == "artifact.write") != (artifact_id is not None):
             raise ValueError("artifact.write needs an artifact_id, and only artifact.write takes one")  # noqa: TRY003
@@ -671,7 +678,8 @@ class _Host:
     async def store_source(self, scope_id: str, definition: str, value: BaseModel) -> SourceRef:
         """Resolve and project an input of one of this plugin's Source types, then store it like a remote observation."""
 
-        scopes = self.manifest.spec.scopes
+        artifact, source = self.manifest.artifact, self.manifest.source
+        scopes = artifact.scopes if artifact is not None else source.scopes if source is not None else None
         if scopes is not None and scope_id not in scopes:
             raise AccessDenied("the Scope is outside the plugin's declared scopes")  # noqa: TRY003
         if self.definitions is None:
@@ -762,6 +770,15 @@ class _Scopes:
             summary=descriptor.summary,
             version=descriptor.version,
         )
+
+    async def get(self, scope_id: str, /) -> PluginScope | None:
+        from powercontext.builtin.scope.errors import ScopeNotFoundError
+
+        await self._host.require("scope.read", scope_id)
+        try:
+            return self._scope(await self._application().get(scope_id))
+        except ScopeNotFoundError:
+            return None
 
     async def create(self, *, title: str, summary: str, idempotency_key: str) -> PluginScope:
         from powercontext.builtin.scope.models import ScopeDraft, ScopeExternalReference

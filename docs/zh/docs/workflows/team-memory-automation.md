@@ -7,6 +7,15 @@ description: 将 Experience 投递到共享 Scope，并提交 Dream 提案供审
 
 每个团队或项目使用一个普通 Scope。自动化进程与 Server 独立运行，通过公开的 Client API 操作。为运行身份授予各项操作所需权限。发布需要来源读权来发现制品、相应 Experience 的 `artifact.share` 和目标的 `scope.admin`。Dream 受理沿用常规请求的权限要求，修订已有制品时还需要目标写权。API token 通过运行进程的环境提供。
 
+## 安装工作台
+
+将仓库的 `plugins/team-memory` 目录部署到 Server 的插件目录下。将 `POWERCONTEXT_SERVER_PLUGINS_DIR` 指向其父目录，
+设置 `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=true` 显示工作台。将 `POWERCONTEXT_TEAM_MEMORY_CONFIG` 指向执行器使用的
+同一份 JSON 文件的绝对路径。默认使用 PowerContext 数据目录中的 `team-memory.json`。
+
+从 **插件 → 团队与项目记忆** 打开 `/dashboard/plugins/team-memory`。制品版本、Dream 提示词和审核操作沿用当前调用者的权限。
+插件 API 位于 `/v1/plugins/team-memory/api/`，路由定义可从 `/v1/plugins/team-memory/openapi.json` 查看。
+
 ## 配置投递和 Dream
 
 创建一份操作者和自动化进程都能访问的 JSON 文件。用实际 Scope 和 Artifact ID 替换示例值。省略的操作保持关闭。

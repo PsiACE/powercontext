@@ -58,7 +58,6 @@ PAGES = {
     "topics",
     "prompts",
     "profile",
-    "team-memory",
     "handoff-download",
     "usage",
     "review",
@@ -377,7 +376,6 @@ def initial_context(request: Request, page: str) -> dict[str, Any]:
         "reading_return": request_reading_return(request),
         "page_title": None,
         "plugin_page": None,
-        "team_memory_enabled": getattr(request.app.state, "dashboard_team_memory_config", None) is not None,
     }
     if ctx["return_to"]:
         ctx["return_to"] = with_language(ctx["return_to"], ctx["language"])
@@ -833,23 +831,11 @@ async def method_generation(request: Request) -> Response:
         await api.client.aclose()
 
 
-@router.post("/team-memory")
-async def team_memory_settings(request: Request) -> Response:
-    from powercontext.server.dashboard.team_memory import submit_team_memory
-
-    ctx = initial_context(request, "team-memory")
-    api = DashboardAPI(request)
-    try:
-        scope = await submit_team_memory(api, request)
-        params = {"scope": scope, "lang": ctx["language"]}
-        return RedirectResponse("/dashboard/team-memory?" + urlencode(params), status_code=303)
-    except ReadError as error:
-        if error.status == 401:
-            return login_response(request=request)
-        ctx.update(page_error=error, status=error.status)
-        return render(request, ctx)
-    finally:
-        await api.client.aclose()
+@router.get("/team-memory")
+async def team_memory_bookmark(request: Request) -> RedirectResponse:
+    path = "/dashboard/plugins/team-memory"
+    params = {key: request.query_params[key] for key in ("scope", "lang", "period") if key in request.query_params}
+    return RedirectResponse(path + ("?" + urlencode(params) if params else ""), status_code=303)
 
 
 @router.get("/{page}")
@@ -860,12 +846,6 @@ async def screen(request: Request, page: str) -> HTMLResponse:  # noqa: C901 -- 
         validate_selection(page, ctx)
         if page == "entry":
             await load_entry_scopes(api, request, ctx)
-        elif page == "team-memory":
-            from powercontext.server.dashboard.team_memory import load_team_memory
-
-            await load_team_memory(api, request, ctx)
-            if ctx["scope"]:
-                await scope_context(api, ctx)
         elif page == "runtime":
             from powercontext.server.dashboard.runtime import load_runtime
 
@@ -888,11 +868,7 @@ async def screen(request: Request, page: str) -> HTMLResponse:  # noqa: C901 -- 
             from powercontext.server.dashboard.generation import load_generation
 
             await load_generation(api, request, ctx)
-        if (
-            page not in {"entry", "runtime", "observability", "team-memory"}
-            and not ctx["scope_descriptor"]
-            and not ctx["record_only"]
-        ):
+        if page not in {"entry", "runtime", "observability"} and not ctx["scope_descriptor"] and not ctx["record_only"]:
             await load_entry_scopes(api, request, ctx)
     except ReadError as error:
         if error.status == 401:

@@ -117,7 +117,7 @@ MCP 使用 stateless Streamable HTTP，每次工具执行都采用当前请求�
 | `POWERCONTEXT_SERVER_MCP_ENABLED` | `true` | 启用 Streamable HTTP MCP |
 | `POWERCONTEXT_SERVER_MCP_PATH` | `/mcp` | MCP 路径 |
 | `POWERCONTEXT_SERVER_DASHBOARD_ENABLED` | `false` | 启用 Dashboard。本地 `ACCESS_MODE=disabled` 时无需 token。强制鉴权模式使用内置 Bearer token 或身份映射文件。不支持注入认证或授权 Provider。 |
-| `POWERCONTEXT_SERVER_DASHBOARD_TEAM_MEMORY_CONFIG` | 未设置 | 团队记忆执行器的 JSON 配置路径。Dashboard 展示调用者可读的已配置 Scope，并允许对应管理员修改已有自动处理设置。 |
+| `POWERCONTEXT_TEAM_MEMORY_CONFIG` | 团队记忆数据目录 | 已安装团队记忆插件与执行器共用的 JSON 配置路径。 |
 | `POWERCONTEXT_SERVER_AUTH_ENABLED` | `false` | 旧静态 Bearer 兼容开关；`true` 自动映射为 `ACCESS_MODE=enforced`，并要求设置 `AUTH_TOKEN` |
 | `POWERCONTEXT_SERVER_AUTH_TOKEN` | 未设置 | 旧静态 Bearer token；未注入 Authentication Provider 时作为兼容认证并映射为内置管理员 |
 | `POWERCONTEXT_SERVER_ACCESS_MODE` | `disabled` | 唯一正式 Access 开关：`disabled` 或 `enforced` |

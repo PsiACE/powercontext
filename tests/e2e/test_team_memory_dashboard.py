@@ -35,9 +35,12 @@ from powercontext.server.settings import (
 ORIGIN = {"Origin": "http://testserver"}
 
 
-def test_team_memory_dashboard_preserves_access_boundaries(tmp_path: Path):
+def test_team_memory_plugin_preserves_access_boundaries(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("POWERCONTEXT_HOME", str(tmp_path))
     identities = tmp_path / "identities.json"
     config = tmp_path / "team-memory.json"
+    config.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setenv("POWERCONTEXT_TEAM_MEMORY_CONFIG", str(config))
     tokens = {name: token_urlsafe(32) for name in ("admin", "member")}
     identities.write_text(
         json.dumps({
@@ -55,7 +58,8 @@ def test_team_memory_dashboard_preserves_access_boundaries(tmp_path: Path):
     settings = ServerSettings(
         database=SQLiteConfig(url=f"sqlite+aiosqlite:///{tmp_path / 'team-memory.db'}"),
         runtime=RuntimeConfig(artifact_processing_families=()),
-        dashboard=DashboardConfig(enabled=True, team_memory_config=config),
+        dashboard=DashboardConfig(enabled=True),
+        plugins_dir=Path(__file__).resolve().parents[2] / "plugins",
         access=AccessControlConfig(mode="enforced"),
         auth=BearerAuthConfig(identities_file=identities, administrators=("user:admin",)),
         mcp=McpConfig(enabled=False),
@@ -87,13 +91,18 @@ def test_team_memory_dashboard_preserves_access_boundaries(tmp_path: Path):
         assert created.status_code == 201, created.text
         artifact = created.json()["artifact_id"]
         config.write_text(json.dumps({"publications": [{"source_scope_id": source, "target_scope_id": target}]}))
-        form = {"scope": source, "kind": "publication", "key": target, "enabled": "1", "expected": "0"}
-        edit = {"scope": source, "family": "experience", "artifact_id": artifact, "expected_revision": "1", **upstream}
-        edit["lesson"] = "Edited lesson"
-        record_url = "/dashboard/experience"
-        record_params = {"scope": source, "artifact": artifact, "revision": 1, "lang": "en"}
+        status = client.get("/v1/plugins/team-memory", headers=admin)
+        assert status.status_code == 200, status.text
+        assert status.json()["kind"] == "application"
+        assert status.json()["family"] is None
+        page = "/dashboard/plugins/team-memory"
+        api = page + "/api"
+        workspace = f"{api}/scopes/{source}"
+        record = f"{workspace}/artifacts/experience/{artifact}"
+        form = {"kind": "publication", "key": target, "enabled": True, "expected": False}
+        edit = {"revision": 1, "content": {**upstream, "lesson": "Edited lesson"}}
 
-        team_memory_url = f"/dashboard/team-memory?scope={source}"
+        team_memory_url = f"{page}?scope={source}"
         login_page = client.get(team_memory_url)
         assert login_page.status_code == 401
         assert f'name="next" value="{team_memory_url}"' in login_page.text
@@ -101,31 +110,36 @@ def test_team_memory_dashboard_preserves_access_boundaries(tmp_path: Path):
             "/dashboard/session", headers=ORIGIN, data={"token": tokens["member"], "next": team_memory_url}
         )
         assert listing.status_code == 200, listing.text
-        assert listing.url.path == "/dashboard/team-memory" and listing.url.params["scope"] == source
-        assert "Source Workspace" in listing.text
-        assert "Destination Workspace" not in listing.text
-        assert client.post("/dashboard/team-memory", headers=ORIGIN, data=form).status_code == 403
-        assert "Edit content" not in client.get(record_url, params=record_params).text
-        assert client.post("/dashboard/artifacts/edit", headers=ORIGIN, data=edit).status_code == 403
+        assert listing.url.path == page and listing.url.params["scope"] == source
+        assert "/ui/index.html" in listing.text
+        visible = client.get(f"{api}/spaces", headers=ORIGIN)
+        assert visible.status_code == 200, visible.text
+        assert [item["scope_id"] for item in visible.json()["items"]] == [source]
+        assert client.get(f"{workspace}/settings", headers=ORIGIN).json() == {"can_manage": False}
+        directory = client.get(f"{workspace}/artifacts/experience", headers=ORIGIN)
+        assert directory.status_code == 200, directory.text
+        assert directory.json()["items"] == [{"artifact_id": artifact, "revision": 1, "title": "Incident"}]
+        assert client.patch(f"{workspace}/settings", headers=ORIGIN, json=form).status_code == 403
+        assert client.get(f"{record}/can-write", headers=ORIGIN).json() is False
+        assert client.put(record, headers=ORIGIN, json=edit).status_code == 403
+        assert client.get(f"{record}/revisions/1", headers=ORIGIN).json()["content"]["lesson"] == upstream["lesson"]
+        assert client.get(f"{api}/scopes/{target}/artifacts/experience", headers=ORIGIN).status_code == 403
 
         _login(client, tokens["admin"])
-        listing = client.get("/dashboard/team-memory", params={"scope": source})
-        assert listing.status_code == 200, listing.text
-        assert "Destination Workspace" in listing.text
-        assert client.post("/dashboard/team-memory", data=form).status_code == 403
-        assert (
-            client.post("/dashboard/team-memory", headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
-        )
-        assert json.loads(config.read_text())["publications"][0]["enabled"]
-        assert client.post("/dashboard/team-memory", headers=ORIGIN, data=form).status_code == 409
+        assert client.get("/dashboard/team-memory", params={"scope": source}).url.path == page
+        assert client.patch(f"{workspace}/settings", json=form).status_code == 403
+        saved = client.patch(f"{workspace}/settings", headers=ORIGIN, json=form)
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["publications"][0]["enabled"] is True
+        assert json.loads(config.read_text())["publications"][0]["enabled"] is True
+        assert client.patch(f"{workspace}/settings", headers=ORIGIN, json=form).status_code == 409
 
-        reading = client.get(record_url, params=record_params)
-        assert reading.status_code == 200, reading.text
-        assert "Edit content" in reading.text
-        response = client.post("/dashboard/artifacts/edit", headers=ORIGIN, data=edit)
+        assert client.get(f"{record}/can-write", headers=ORIGIN).json() is True
+        response = client.put(record, headers=ORIGIN, json=edit)
         assert response.status_code == 200, response.text
-        assert "Edited lesson" in response.text
-        assert client.post("/dashboard/artifacts/edit", headers=ORIGIN, data=edit).status_code == 412
+        assert response.json()["revision"] == 2
+        assert client.get(f"{record}/revisions/2", headers=ORIGIN).json()["content"]["lesson"] == "Edited lesson"
+        assert client.put(record, headers=ORIGIN, json=edit).status_code == 412
 
 
 def test_dashboard_round_trip_instruction_only_skill(tmp_path: Path):
