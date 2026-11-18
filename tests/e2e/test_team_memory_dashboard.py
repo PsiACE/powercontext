@@ -93,9 +93,15 @@ def test_team_memory_dashboard_preserves_access_boundaries(tmp_path: Path):
         record_url = "/dashboard/experience"
         record_params = {"scope": source, "artifact": artifact, "revision": 1, "lang": "en"}
 
-        _login(client, tokens["member"])
-        listing = client.get("/dashboard/team-memory", params={"scope": source})
+        team_memory_url = f"/dashboard/team-memory?scope={source}"
+        login_page = client.get(team_memory_url)
+        assert login_page.status_code == 401
+        assert f'name="next" value="{team_memory_url}"' in login_page.text
+        listing = client.post(
+            "/dashboard/session", headers=ORIGIN, data={"token": tokens["member"], "next": team_memory_url}
+        )
         assert listing.status_code == 200, listing.text
+        assert listing.url.path == "/dashboard/team-memory" and listing.url.params["scope"] == source
         assert "Source Workspace" in listing.text
         assert "Destination Workspace" not in listing.text
         assert client.post("/dashboard/team-memory", headers=ORIGIN, data=form).status_code == 403
