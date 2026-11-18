@@ -3617,3 +3617,28 @@ uv run --no-sync python desktop/tests/real_server.py \
   --product-qualification sqlite-team-memory-48c320db-v1 \
   --wheel desktop/.artifacts/team-memory-48c320db/powercontext-1.5.3.dev59+g48c320dbb-py3-none-any.whl
 ```
+
+## Server 3f98bcaa application plugin protocol qualification
+
+`sqlite-application-3f98bcaa-v1` qualifies the thirteen bundled Desktop operations against
+Server source `3f98bcaac20444ba363fc9496f8839ebd17bf03b`. The OpenAPI update adds the application plugin kind,
+with the same Desktop operation set.
+
+- Normalized OpenAPI SHA-256: `149fdeb4c6b2918fe4d4c444841e9ebf15a00ab109cd9253f5196bba3eb55776`.
+- Wheel: `powercontext-1.5.3.dev63+g3f98bcaac-py3-none-any.whl`.
+- Wheel SHA-256: `5c955be66f427553a35089692541562795778508d01055323ffb6cc98eceda58`.
+- Native debug probe SHA-256: `a70bba6982f521a0db0ca0412bee41dad3ddaa01e38af68accff76ef00ff2a0d`.
+
+On 2026-11-19, the ordinary native ConnectionManager on Ubuntu 24.04 x86_64
+(glibc 2.39, Python 3.12.3) selected the bundled product record and completed
+anonymous loopback, static Bearer, HTTPS with explicit CA and base path, and enforced
+Provider against the exact SQLite Server wheel. The native probe uses the product Cargo
+lock. These results cover loopback protocol operation. The report and wheel are retained
+locally in `desktop/.artifacts/application-3f98bcaa/`.
+
+```sh
+cargo build --locked --manifest-path desktop/src-tauri/Cargo.toml --example server_probe
+uv run --no-sync python desktop/tests/real_server.py \
+  --product-qualification sqlite-application-3f98bcaa-v1 \
+  --wheel desktop/.artifacts/application-3f98bcaa/powercontext-1.5.3.dev63+g3f98bcaac-py3-none-any.whl
+```
