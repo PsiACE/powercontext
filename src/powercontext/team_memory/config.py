@@ -111,7 +111,7 @@ def load_config(path: Path) -> TeamMemoryConfig:
 
 
 def _save(path: Path, config: TeamMemoryConfig) -> TeamMemoryConfig:
-    write_bytes(path, (config.model_dump_json(indent=2) + "\n").encode("utf-8"))
+    write_bytes(path, (config.model_dump_json(indent=2) + "\n").encode("utf-8"), preserve_permissions=True)
     return config
 
 
@@ -123,6 +123,7 @@ def set_publication_enabled(
     path: Path, *, source_scope_id: str, target_scope_id: str, enabled: bool, expected_enabled: bool
 ) -> TeamMemoryConfig:
     """Update a configured route and stamp the start of a new opt-in period."""
+    path = path.resolve()
     with _lock(path):
         config = load_config(path)
         rules = list(config.publications)
@@ -144,6 +145,7 @@ def set_dream_enabled(
     path: Path, *, scope_id: str, operation: DreamAutomationOperation, enabled: bool, expected_enabled: bool
 ) -> TeamMemoryConfig:
     """Toggle one operation on a configured Scope."""
+    path = path.resolve()
     with _lock(path):
         config = load_config(path)
         rules = list(config.dreams)

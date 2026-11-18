@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import stat
 import tempfile
 from collections.abc import Callable
 from contextlib import contextmanager, nullcontext
@@ -43,14 +44,21 @@ def write_json(path: Path, value: object) -> None:
     write_bytes(path, (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode())
 
 
-def write_bytes(path: Path, value: bytes) -> None:
+def write_bytes(path: Path, value: bytes, *, preserve_permissions: bool = False) -> None:
     """Replace one complete configuration file."""
+    permissions = path.stat() if preserve_permissions else None
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     temporary = Path(name)
     try:
         with os.fdopen(descriptor, "wb") as stream:
             stream.write(value)
+        if permissions is not None:
+            chown = getattr(os, "chown", None)
+            current = temporary.stat()
+            if chown is not None and (permissions.st_uid, permissions.st_gid) != (current.st_uid, current.st_gid):
+                chown(temporary, permissions.st_uid, permissions.st_gid)
+            temporary.chmod(stat.S_IMODE(permissions.st_mode))
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)

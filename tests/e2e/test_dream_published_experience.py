@@ -22,6 +22,7 @@ import httpx
 import pytest
 from starlette.middleware import Middleware
 
+from powercontext.builtin.artifacts.experience import ExperienceContent
 from powercontext.builtin.artifacts.skill import SkillContent
 from powercontext.builtin.authz import AccessRole, PrincipalRef, ResourceRef
 from powercontext.builtin.authz.composition import open_builtin_access_control
@@ -39,6 +40,7 @@ from powercontext.http import (
     CreateDreamRunRequest,
     CreateScopeRequest,
     DreamOperation,
+    DreamSourceReference,
     ExperienceProposal,
     ProposeExperienceRequest,
     PublishArtifactRequest,
@@ -49,10 +51,27 @@ from powercontext.server.middleware import AuthenticationMiddleware
 from tests.e2e.dream_support import open_dream_runtime, process_pending
 
 
-class _SkillFromExperience:
+class _DreamFromExperience:
     config_id = "published-experience-derivation"
 
     async def generate(self, request: DreamGenerationInput, /) -> GenerationResult[DreamPlan]:
+        if request.operation == "refine_experience":
+            nodes = {item.evidence_id: item for item in request.evidence.evidence}
+            assert not request.evidence.incomplete and request.target_evidence_id is not None
+            target = ExperienceContent.model_validate_json(nodes[request.target_evidence_id].text)
+            assert target.lesson == "Use a stable operation key."
+            (follow_up,) = (node for node in nodes.values() if node.kind == "source")
+            assert "Check the receipt" in follow_up.text
+            return GenerationResult(
+                output=DreamPlan(
+                    outcome="proposed",
+                    intent="refine",
+                    reason="The follow-up verified where to check the result.",
+                    proposal=target.model_copy(update={"lesson": "Use a stable operation key and check the receipt."}),
+                    evidence_ids=(follow_up.evidence_id,),
+                ),
+                usage=InferenceUsage(requests=1),
+            )
         assert request.operation == "derive_skill"
         assert not request.evidence.incomplete
         assert request.evidence.root_groups == ()
@@ -100,7 +119,7 @@ def test_derive_skill_from_published_experience_without_source_scope_access(tmp_
         database = SQLiteConfig(url=f"sqlite+aiosqlite:///{tmp_path / 'dream.db'}")
         async with (
             open_builtin_access_control(database, bootstrap_administrators=(admin,)) as access,
-            open_dream_runtime(BuiltinConfig(database=database), dream_generator=_SkillFromExperience()) as runtime,
+            open_dream_runtime(BuiltinConfig(database=database), dream_generator=_DreamFromExperience()) as runtime,
         ):
             app = create_app(
                 application=cast(ServerApplication, runtime),
@@ -119,7 +138,7 @@ def test_derive_skill_from_published_experience_without_source_scope_access(tmp_
                 target = await publisher.create_scope(
                     CreateScopeRequest(title="Team", summary="Target Scope", idempotency_key="team")
                 )
-                for principal, scope in ((admin, origin), (author, target)):
+                for principal, scope in ((admin, origin), (admin, target), (author, target)):
                     for role in (AccessRole.SCOPE_CONTRIBUTOR, AccessRole.SCOPE_REVIEWER):
                         await access.create_binding(
                             admin,
@@ -127,7 +146,7 @@ def test_derive_skill_from_published_experience_without_source_scope_access(tmp_
                                 subject=principal,
                                 resource=ResourceRef.scope(scope.scope_id),
                                 role=role,
-                                idempotency_key=f"{principal.id}-{role}",
+                                idempotency_key=f"{principal.id}-{scope.scope_id}-{role}",
                             ),
                             context=audit,
                         )
@@ -202,5 +221,45 @@ def test_derive_skill_from_published_experience_without_source_scope_access(tmp_
                 )
                 assert stored.artifacts == [copy_ref]
                 assert stored.sources == []
+
+                target_evidence = await publisher.capture_content_source(
+                    CaptureContentSourceRequest(
+                        scope_id=target.scope_id,
+                        source_id="project-follow-up",
+                        content="Check the receipt to confirm that the retry used the original key.",
+                    )
+                )
+                update = await publisher.create_dream_run(
+                    target.scope_id,
+                    CreateDreamRunRequest(
+                        operation=DreamOperation.REFINE_EXPERIENCE,
+                        artifacts=[copy_ref],
+                        sources=[
+                            DreamSourceReference(
+                                source_type=target_evidence.source.name, source_id=target_evidence.source.source_id
+                            )
+                        ],
+                        target=copy_ref,
+                        idempotency_key="refine-the-copy",
+                    ),
+                )
+                await process_pending(runtime)
+                refined = await publisher.get_dream_run(target.scope_id, update.run_id)
+                assert refined.outcome == "proposed", (refined.status, refined.error)
+                assert refined.candidate is not None
+                approved = await publisher.approve_candidate(
+                    ApproveCandidateRequest(
+                        scope_id=target.scope_id,
+                        candidate_id=refined.candidate.candidate_id,
+                        expected_version=refined.candidate.version,
+                    )
+                )
+                assert approved.result_artifact is not None
+                assert approved.result_artifact.artifact_id == copy_ref.artifact_id
+                assert approved.result_artifact.revision == copy_ref.revision + 1
+                original = await publisher.get_artifact_revision(
+                    origin.scope_id, "experience", origin_ref.artifact_id, origin_ref.revision
+                )
+                assert original.content["lesson"] == "Use a stable operation key."
 
     asyncio.run(scenario())

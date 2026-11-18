@@ -150,17 +150,24 @@ def validate_demonstration(  # noqa: C901 - one branch per operation family
 
 
 def _dream(value: DreamGenerationInput, output: DreamPlan) -> None:
-    evidence = {item.evidence_id: item.kind for item in value.evidence.evidence}
+    evidence = {item.evidence_id: item for item in value.evidence.evidence}
     _identities(item.evidence_id for item in value.evidence.evidence)
     target = value.target_evidence_id
     if value.operation == "derive_skill":
-        _require(target is None and "experience" in evidence.values())
+        _require(target is None and any(item.kind == "experience" for item in evidence.values()))
     elif value.operation == "revise_skill":
-        _require(target is not None and evidence.get(target) == "skill")
+        _require(target in evidence and evidence[target].kind == "skill")
     elif target is not None:
-        _require(evidence.get(target) == "experience")
+        _require(target in evidence and evidence[target].kind == "experience")
     if output.outcome == "proposed":
         _require(set(output.evidence_ids) <= evidence.keys() and any(ref != target for ref in output.evidence_ids))
+        cited = [evidence[ref] for ref in output.evidence_ids if ref != target]
+        if value.operation == "derive_skill":
+            roots = {group for item in evidence.values() if item.kind == "experience" for group in item.root_group_ids}
+            _require(all(item.kind in {"experience", "source"} for item in cited))
+            _require(any(item.kind == "experience" or roots.intersection(item.root_group_ids) for item in cited))
+        elif value.operation == "revise_skill":
+            _require(any(item.kind == "source" or item.root_group_ids for item in cited))
     output.validate_operation(value.operation, target is not None)
 
 

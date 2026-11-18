@@ -55,6 +55,7 @@ from powercontext.builtin.persistence.errors import RepositoryNotFoundError
 from powercontext.builtin.persistence.generation_sources import GenerationSourceAccess
 from powercontext.builtin.persistence.sources import SourceRepository
 from powercontext.builtin.source_eligibility import SourceNotEligibleError
+from powercontext.builtin.sources.skill_usage import SkillUsageSource
 from powercontext.errors import InvalidSourceProjectionError, SourceProjectionNotFoundError
 from powercontext.sources import Source, SourceRef
 
@@ -74,6 +75,7 @@ class _Traversal:
     prompt_target: ArtifactRef | None = None
     catalog_target: ArtifactRef | None = None
     include_published_experience: bool = False
+    include_skill_usage: bool = False
     nodes: dict[str, EvidenceNode] = field(default_factory=dict)
     bodies: dict[str, str] = field(default_factory=dict)
     edges: set[tuple[str, str]] = field(default_factory=set)
@@ -205,6 +207,7 @@ class EvidenceResolver:
         expose_prompt_target: bool = False,
         expose_catalog_target: bool = False,
         include_published_experience: bool = False,
+        include_skill_usage: bool = False,
     ) -> ResolvedEvidence:
         traversal = _Traversal(
             project=project,
@@ -212,6 +215,7 @@ class EvidenceResolver:
             prompt_target=target if expose_prompt_target and isinstance(target, ArtifactRef) else None,
             catalog_target=target if expose_catalog_target and isinstance(target, ArtifactRef) else None,
             include_published_experience=include_published_experience,
+            include_skill_usage=include_skill_usage,
         )
         refs: tuple[EvidenceReference, ...] = (*sources, *artifacts)
         if lock_memory:
@@ -226,6 +230,7 @@ class EvidenceResolver:
                 expose_prompt_target=expose_prompt_target,
                 expose_catalog_target=expose_catalog_target,
                 include_published_experience=include_published_experience,
+                include_skill_usage=include_skill_usage,
             )
             atomic_refs = tuple(
                 node.artifact
@@ -392,7 +397,8 @@ class EvidenceResolver:
                 _artifact_children(artifact, ref, state),
             )
         published = artifact.lineage.publication_source is not None
-        if not isinstance(artifact, Experience) or (published and not state.include_published_experience):
+        allow_copy = state.include_published_experience and (state.target_ref is None or ref == state.target_ref)
+        if not isinstance(artifact, Experience) or (published and not allow_copy):
             return (
                 EvidenceNode(
                     evidence_id=evidence_id(ref),
@@ -474,7 +480,14 @@ class EvidenceResolver:
             eligible = False
         body = source.model_dump_json()
         digest = content_digest(body.encode())
-        if eligible and state.project and self.source_projector is not None:
+        if state.include_skill_usage and isinstance(source, SkillUsageSource):
+            if direct and source.skill_ref != state.target_ref:
+                raise EvidenceResolutionError("source_not_eligible")
+            # Only an explicit observation of this exact Skill is usable by its
+            # revision operation. Public Source and extraction contracts stay separate.
+            eligible = eligible and direct
+            body = source.model_dump_json(include={"selected", "invoked", "validation", "outcome"})
+        elif eligible and state.project and self.source_projector is not None:
             try:
                 body = self.source_projector(source)
             except (InvalidSourceProjectionError, SourceProjectionNotFoundError) as error:

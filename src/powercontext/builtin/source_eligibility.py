@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from powercontext.builtin.sources import ContentSource
+from powercontext.builtin.sources import ContentSource, SkillUsageSource
 from powercontext.sources import Source, SourceRef
 
 
@@ -45,8 +45,12 @@ class WorkingNoteUnavailableError(SourceNotEligibleError):
 
 
 def is_generation_eligible(source: Source, /) -> bool:
-    """Return whether a hydrated Source may enter a model or Candidate."""
+    """Return whether a hydrated Source may enter ordinary Source-window generation."""
 
+    # A usage receipt supports an explicitly selected Skill revision, not automatic
+    # extraction from a general Source window.
+    if isinstance(source, SkillUsageSource):
+        return False
     if not isinstance(source, ContentSource):
         return True
     if source.internal is not None:

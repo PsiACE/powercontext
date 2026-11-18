@@ -128,9 +128,12 @@ def _case(key: str) -> dict[str, Any]:  # noqa: C901 - one branch per prompt key
         operation = key.split(".", 1)[1]
         evidence = [{"evidence_id": "experience:1", "kind": "experience", "text": "Checked the release ports."}]
         target = None
+        support = "experience:1"
         if operation == "revise_skill":
             target = "skill:1"
             evidence.append({"evidence_id": target, "kind": "skill", "text": "Check the release ports."})
+            support = "source:1"
+            evidence.append({"evidence_id": support, "kind": "source", "text": "The validation missed one port."})
         return {
             "input": {
                 "operation": operation,
@@ -146,7 +149,7 @@ def _case(key: str) -> dict[str, Any]:  # noqa: C901 - one branch per prompt key
                 "proposal": _EXPERIENCE
                 if operation == "refine_experience"
                 else _case("skill.generate")["expected_output"]["proposal"],
-                "evidence_ids": ["experience:1"],
+                "evidence_ids": [support],
             },
         }
     if key == "topic_memory.probe":
@@ -242,6 +245,20 @@ def test_dream_prompt_rejects_demonstration_for_a_different_operation() -> None:
     definition = PromptRegistry(builtin_prompt_definitions()).get("dream.derive_skill")
     with pytest.raises(PromptError) as caught:
         definition.validate(_content(_case("dream.refine_experience")))
+    assert caught.value.code == "prompt_definition_incompatible"
+
+
+def test_derive_skill_prompt_rejects_demonstration_without_experience_support() -> None:
+    definition = PromptRegistry(builtin_prompt_definitions()).get("dream.derive_skill")
+    case = _case("dream.derive_skill")
+    case["input"]["evidence"]["evidence"].append({
+        "evidence_id": "source:1",
+        "kind": "source",
+        "text": "An observation.",
+    })
+    case["expected_output"]["evidence_ids"] = ["source:1"]
+    with pytest.raises(PromptError) as caught:
+        definition.validate(_content(case))
     assert caught.value.code == "prompt_definition_incompatible"
 
 

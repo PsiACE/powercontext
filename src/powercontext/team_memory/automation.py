@@ -162,40 +162,39 @@ class _Automation:
     async def _deliver(self, rule: ExperiencePublication) -> None:
         stream = _key("publication", rule.source_scope_id, rule.target_scope_id)
         cursor = None
-        count = 0
-        while count < _MAX_ACTIONS:
+        initial_publications = self.report.publications
+        while True:
             if rule not in load_config(self.config_path).publications:
                 return
             page = await self.client.list_artifacts(
                 rule.source_scope_id, "experience", ListArtifactsRequest(limit=_PAGE_SIZE, cursor=cursor)
             )
             for head in page.items:
-                remaining = _MAX_ACTIONS - count
-                count += await self._deliver_revisions(rule, stream, head, remaining)
-                if count >= _MAX_ACTIONS:
+                remaining = _MAX_ACTIONS - (self.report.publications - initial_publications)
+                if remaining <= 0:
                     return
+                await self._attempt("publication", self._deliver_revisions(rule, stream, head, remaining))
             cursor = page.next_cursor
             if cursor is None:
                 return
 
     async def _deliver_revisions(
         self, rule: ExperiencePublication, stream: str, head: ArtifactCollectionItem, remaining: int
-    ) -> int:
+    ) -> None:
         previous = self.progress.checkpoint(stream, head.artifact_id)
         if head.revision <= previous:
-            return 0
+            return
         enabled_at = rule.enabled_at
         if enabled_at is None:
-            return 0
+            return
         if head.created_at is not None and head.created_at <= enabled_at:
             self.progress.advance(stream, head.artifact_id, head.revision)
-            return 0
+            return
 
         revisions = await self._new_revisions(rule.source_scope_id, head, previous, enabled_at)
-        delivered = 0
         for revision in revisions[:remaining]:
             if rule not in load_config(self.config_path).publications:
-                return delivered
+                return
             source = ArtifactAddress(scope_id=rule.source_scope_id, artifact=revision)
             result = await self.client.publish_artifact(
                 PublishArtifactRequest(
@@ -207,11 +206,9 @@ class _Automation:
             derive = result.target if revision.artifact_id in rule.derive_from_experience_ids else None
             self.progress.advance(stream, head.artifact_id, revision.revision, derive=derive)
             self.report.publications += 1
-            delivered += 1
         if len(revisions) <= remaining:
             # Old revisions with no recorded commit date cannot be shown to fall inside this opt-in period.
             self.progress.advance(stream, head.artifact_id, head.revision)
-        return delivered
 
     async def _new_revisions(
         self, scope_id: str, head: ArtifactCollectionItem, previous: int, enabled_at: datetime
@@ -241,9 +238,11 @@ class _Automation:
     async def _derive(self, rule: DreamAutomation) -> None:
         operation = DreamOperation.DERIVE_SKILL
         for artifact in self.progress.pending(rule.scope_id):
-            if not await self._submit(rule, operation, artifacts=[artifact]):
+            submitted = await self._attempt(operation.value, self._submit(rule, operation, artifacts=[artifact]))
+            if submitted is False:
                 return
-            self.progress.complete_derivation(rule.scope_id, artifact)
+            if submitted:
+                self.progress.complete_derivation(rule.scope_id, artifact)
 
         if not rule.derive_experience_ids:
             return

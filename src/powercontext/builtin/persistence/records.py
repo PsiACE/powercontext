@@ -92,6 +92,7 @@ from powercontext.builtin.records import (
 from powercontext.builtin.sources import (
     CONTENT_SOURCE_ADAPTER,
     CONTENT_SOURCE_NAME,
+    SKILL_USAGE_SOURCE_NAME,
     ContentCapture,
     ContentSource,
     ContentSourceInternal,
@@ -321,7 +322,13 @@ class RelationalRecordService:
             page_bytes = 0
             has_more = False
             observation_types = (
-                (await connection.execute(select(SOURCE_DEFINITION_MANIFESTS_TABLE.c.definition_name).distinct()))
+                (
+                    await connection.execute(
+                        select(SOURCE_DEFINITION_MANIFESTS_TABLE.c.definition_name)
+                        .where(SOURCE_DEFINITION_MANIFESTS_TABLE.c.definition_name != SKILL_USAGE_SOURCE_NAME)
+                        .distinct()
+                    )
+                )
                 .scalars()
                 .all()
             )

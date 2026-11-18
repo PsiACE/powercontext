@@ -54,6 +54,11 @@ description: 将 Experience 投递到共享 Scope，并提交 Dream 提案供审
 
 使用已安装 `powercontext[builtin,client]` 的环境。为运行身份设置 `POWERCONTEXT_CLIENT_SERVER_URL` 和 `POWERCONTEXT_CLIENT_API_TOKEN`。将进度数据库保存在持久存储中，重启时使用同一路径。
 
+要从 Dashboard 修改配置，请让 Server 进程拥有配置文件及其目录的写权限。在 POSIX 上，执行器可以通过共享群组读取该文件。Dashboard 保存时保留文件所有者、群组和权限模式。
+
+启用 Dashboard 后，集成如需更新同一份 JSON，先解析配置文件的真实路径，再通过 `filelock.FileLock` 持有同目录的
+`<filename>.lock`，直到完成读取、修改和原子替换。这样可以保留同时写入的证据回执及配置变更。
+
 ```sh
 python -m powercontext.team_memory --config /path/to/team-memory.json --state /path/to/progress.sqlite
 ```

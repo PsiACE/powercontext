@@ -54,6 +54,10 @@ Create a JSON file that the operator and runner can access. Replace the example 
 
 Use an environment containing `powercontext[builtin,client]`. Set `POWERCONTEXT_CLIENT_SERVER_URL` and `POWERCONTEXT_CLIENT_API_TOKEN` for the automation identity. Keep the progress database on persistent storage and use the same path on restart.
 
+To edit the configuration from Dashboard, give the Server process ownership of the configuration file and write access to its directory. On POSIX, the runner can read it through a shared group. Dashboard preserves the file owner, group and mode when saving.
+
+When an integration updates the JSON while Dashboard is enabled, resolve the configuration path and hold a `filelock.FileLock` on the adjacent `<filename>.lock` for the whole read, edit and atomic replacement. This keeps new receipts and changes to settings from overwriting each other.
+
 ```sh
 python -m powercontext.team_memory --config /path/to/team-memory.json --state /path/to/progress.sqlite
 ```
