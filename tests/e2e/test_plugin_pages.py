@@ -214,7 +214,7 @@ def test_plugin_page_is_sandboxed_and_forwards_only_same_origin_session_requests
 HOST_PAGE_HARNESS = """
 const fs = require('node:fs');
 const [script, messages] = [fs.readFileSync(process.argv[2], 'utf8'), JSON.parse(process.argv[3])];
-const replies = [], fetched = [];
+const replies = [], fetched = [], navigated = [];
 const frame = {
   contentWindow: { postMessage: message => replies.push(message) },
   isConnected: true,
@@ -226,20 +226,23 @@ globalThis.me = selector =>
   selector === undefined ? { run: body => body({}) } : selector === 'iframe' ? frame : { remove() {}, hidden: true };
 globalThis.document = { documentElement: { getAttribute: () => 'light' } };
 globalThis.location = new URL('http://dashboard.test/dashboard/plugins/demo');
-globalThis.window = { addEventListener: (type, handler) => { listener = handler; }, removeEventListener() {} };
+globalThis.window = {
+  addEventListener: (type, handler) => { listener = handler; }, removeEventListener() {},
+  location: { assign: url => navigated.push(url) },
+};
 globalThis.fetch = async (url, init) => {
   fetched.push([init.method, String(url)]);
   return { status: 204, headers: { get: () => null } };
 };
 new Function(script)();
 (async () => {
-  for (const data of messages) await listener({ source: frame.contentWindow, data });
-  console.log(JSON.stringify({ fetched, replies }));
+  for (const data of messages) await listener({ source: data.unrelatedSource ? {} : frame.contentWindow, data });
+  console.log(JSON.stringify({ fetched, replies, navigated }));
 })();
 """
 
 
-def test_host_page_forwards_only_destinations_inside_its_plugin(tmp_path):
+def test_host_page_restricts_plugin_requests_and_dashboard_navigation(tmp_path):
     node = shutil.which("node")
     if node is None:
         pytest.skip("Node.js is needed to run the host page script")
@@ -282,8 +285,18 @@ def test_host_page_forwards_only_destinations_inside_its_plugin(tmp_path):
         artifacts(2, "/note-1/forget", method="POST"),
         request(3, method="POST", path="/echo", json={"text": "x"}),
     )
+    navigation = [
+        {"type": "powercontext.open-methods", "scopeId": "scope-a", "unrelatedSource": True},
+        {"type": "powercontext.open-methods", "scopeId": " "},
+        {"type": "powercontext.open-methods", "scopeId": "scope-a&lang=other", "target": "https://example.test"},
+    ]
     completed = subprocess.run(
-        [node, str(tmp_path / "harness.js"), str(tmp_path / "host-page.js"), json.dumps([*escapes, *allowed])],
+        [
+            node,
+            str(tmp_path / "harness.js"),
+            str(tmp_path / "host-page.js"),
+            json.dumps([*escapes, *allowed, *navigation]),
+        ],
         capture_output=True,
         text=True,
         timeout=60,
@@ -297,5 +310,6 @@ def test_host_page_forwards_only_destinations_inside_its_plugin(tmp_path):
         ["POST", f"{base}/artifacts/scope-a/note-1/forget"],
         ["POST", f"{base}/api/echo"],
     ]
+    assert result["navigated"] == ["http://dashboard.test/dashboard/methods?scope=scope-a%26lang%3Dother&lang=en"]
     refused = {reply["id"]: reply.get("error") for reply in result["replies"] if reply.get("status") == 404}
     assert refused == {message["id"]: "route_not_declared" for message in escapes}

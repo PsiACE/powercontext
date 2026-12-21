@@ -73,6 +73,16 @@ limitations under the License.
         if (!forwarding || event.source !== frame.contentWindow) return;
         const data = event.data || {};
         if (data.type === 'powercontext.ready') { send({ type: 'powercontext.context', context: pageContext }); return; }
+        if (data.type === 'powercontext.open-methods') {
+          const scope = data.scopeId;
+          if (typeof scope === 'string' && scope && scope === scope.trim() && scope.length <= 256) {
+            const url = new URL('/dashboard/methods', location.origin);
+            url.searchParams.set('scope', scope);
+            url.searchParams.set('lang', pageContext.language);
+            window.location.assign(url.href);
+          }
+          return;
+        }
         if (data.type !== 'powercontext.request') return;
         const reply = fields => send({ type: 'powercontext.response', id: data.id, ...fields });
         const method = String(data.method || 'GET').toUpperCase();

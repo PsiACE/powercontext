@@ -336,10 +336,17 @@ To provide only Source types without generating Artifacts, or to collect continu
 ## Provide APIs
 
 An `ApplicationPlugin` declares routes and optional Dashboard pages. Use it for a business application that works
-with existing Core data. It registers no Artifact family, Source definitions, or processing binding. A Scope-bound
+with existing Core data. It can schedule background work without registering an Artifact family or Source types. A Scope-bound
 application route can return a `CoreCall` for one supported built-in operation. The Server binds the Scope to the
 route parameter and applies the ordinary caller permission and version checks. `ctx.scopes.get(scope_id)` reads an
 existing Scope with `scope.read`. Application routes can check settings changes with `ctx.require("scope.admin", scope_id)`.
+
+For background work, declare `schedule=Interval(seconds=...)` and one async callback, either `run(client)` or
+`run_with_context(client, ctx)`. Use the latter to access the same `ctx.storage` namespace as setup and upgrade.
+The global Supervisor runs one invocation at a time for each plugin on the `all` or `background` Server role. The client
+supports Artifact head and revision listings, current Artifact reads, copy publication, and Dream submission
+using the Server's existing background principal and ordinary resource permissions. The callback should keep
+progress outside the plugin version directory and supply stable idempotency keys for writes.
 
 A plugin can declare its own HTTP routes; handlers are async methods of the plugin object:
 
@@ -392,7 +399,9 @@ plugin = ArtifactPlugin(
 - Writes in APIs do not record who did what. When you need that provenance, submit the operation as a Source, as in the
   example above, and let `generate` write the new revision referencing it.
 - To create a Scope, call `ctx.scopes.create(title=..., summary=..., idempotency_key=...)`; the caller needs
-  `server.admin`. `ctx.scopes.list()` returns the Scopes this plugin created that the caller can read.
+  `server.admin`. Pass `grant_creator_read=True` to grant the creator `scope.viewer` through Access. The grant
+  uses a stable request key. `ctx.scopes.list()` returns the Scopes this plugin created that the caller can read.
+  `ctx.scopes.readable(scope_ids)` checks a batch of known Scope IDs against the caller's read permissions.
   `ctx.scopes.update(scope_id, expected_version=..., title=..., summary=...)` changes a Scope this plugin created and
   also needs `server.admin`; the API returns 404 when the Scope does not exist and 403 when another plugin or user
   created it.
@@ -495,6 +504,8 @@ plugin = ArtifactPlugin(..., pages=PluginPages(directory="ui", entry="index.html
   `/{artifact_id}` reads or edits, `/{artifact_id}/forget` forgets, and so on. `options` also takes `scopeId` (the page's
   current Scope by default) and `ifMatch`, and the result also has `etag` and `location`. Permissions, version checks,
   and provenance are the same as calling the generic API directly, and the page cannot name another family.
+- `client.openMethods(scopeId)` opens the Dashboard's saved Experiences and Skills for the supplied Scope. The Dashboard
+  performs the navigation with the current session and checks read access as it does for other Scopes.
 - Build the page as a single-page app: after the page navigates, the Dashboard stops forwarding and asks the user to reopen
   it. Browser dialogs such as `alert` and `confirm` are unavailable in the sandbox.
 - Pages are static files only (HTML, JavaScript, CSS, images, fonts), up to 5 MiB each; scripts may come only from the

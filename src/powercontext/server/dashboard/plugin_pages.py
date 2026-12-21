@@ -83,11 +83,13 @@ def _asset_headers(request: Request, name: str) -> dict[str, str]:
     origin = f"{request.url.scheme}://{request.url.netloc}"
     own = f"{origin}/dashboard/plugins/{name}/ui/"
     client = f"{origin}/dashboard/plugins/_client.js"
+    tabler = f"{origin}/dashboard/static/vendor/tabler.min.css"
+    layout = f"{origin}/dashboard/static/layout.css"
     policy = "; ".join((
         f"sandbox {FRAME_SANDBOX}",
         "default-src 'none'",
         f"script-src {own} {client}",
-        f"style-src {own} 'unsafe-inline'",
+        f"style-src {own} {tabler} {layout} 'unsafe-inline'",
         f"img-src {own} data: https:",
         f"font-src {own}",
         # Requests to external services are allowed; they never carry the PowerContext session.

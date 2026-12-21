@@ -219,9 +219,21 @@ async def open_plugin_resources(
 ) -> tuple[PluginStorage | None, ServerModels | None]:
     """``connection_options`` are those of the open core seekdb instance, which the plugin's database shares."""
 
+    storage = await open_plugin_storage(database, root, name, resources, connection_options=connection_options)
+    return storage, await plugin_models(inference, resources)
+
+
+async def open_plugin_storage(
+    database: Any,
+    root: str | None,
+    name: str,
+    resources: AsyncExitStack,
+    *,
+    connection_options: Mapping[str, object] | None = None,
+) -> PluginStorage | None:
     storage: PluginStorage | None = plugin_storage(database, root, name)
     if storage is None:
         storage = await sql_plugin_storage(database, connection_options, name)
     if storage is not None:
         resources.push_async_callback(cast(Any, storage).aclose)
-    return storage, await plugin_models(inference, resources)
+    return storage

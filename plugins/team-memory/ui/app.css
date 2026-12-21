@@ -13,32 +13,6 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
-:root { color-scheme: light; --surface: #fff; --line: #e0e6ed; --quiet: #607087; --ink: #182433; --action: #206bc4; --tint: #edf5ff; }
-:root[data-theme="dark"] { color-scheme: dark; --surface: #1a2435; --line: #34435a; --quiet: #b9c6d9; --ink: #edf3fb; --action: #8bbaff; --tint: #243c58; }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--surface); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
-main { margin: auto; padding: 24px; max-width: 1210px; }
-header, nav, .toolbar, .setting { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-header label, label { font-weight: 600; }
-nav { margin-top: 20px; border-bottom: 1px solid var(--line); }
-button, select, input, textarea { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
-button { cursor: pointer; }
-button:hover, button[aria-current="true"], button[aria-pressed="true"] { color: var(--action); background: var(--tint); border-color: var(--action); }
-nav button { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-fieldset { padding: 0; border: 0; margin: 14px 0 0; }
-input, textarea, form select { width: 100%; margin: 4px 0 12px; display: block; }
-textarea { resize: vertical; }
-p { margin: 0.25rem 0 0.75rem; overflow-wrap: anywhere; }
-h2, h3 { margin: 0 0 12px; }
-.quiet, #activity { color: var(--quiet); }
-#activity { min-height: 1.5em; margin-top: 12px; }
-.error { color: #c43a43 !important; }
-.directory { display: grid; grid-template-columns: minmax(185px, 1fr) minmax(0, 2.3fr); gap: 16px; }
-.list { display: grid; align-content: start; gap: 6px; }
-.list button { text-align: left; overflow-wrap: anywhere; }
-.panel { border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
-.setting { justify-content: space-between; border-top: 1px solid var(--line); padding: 10px 0; }
-.toolbar { justify-content: space-between; margin-bottom: 12px; }
-.search input { flex: 1; width: auto; margin: 0; min-width: 120px; }
-.text { white-space: pre-wrap; overflow-wrap: anywhere; }
-@media (max-width: 680px) { main { padding: 14px; } .directory { grid-template-columns: 1fr; } }
+.workspace-scope { width: min(100%, 20rem); }
+.workspace-create { max-width: 40rem; }
+.workspace-text { white-space: pre-wrap; overflow-wrap: anywhere; }

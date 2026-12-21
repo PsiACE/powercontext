@@ -425,31 +425,21 @@ async def scope_options(
     cursor: str | None = Query(default=None, min_length=1, max_length=4096),
     current: str | None = Query(default=None, max_length=256),
 ) -> JSONResponse:
-    """Page the public Scope discovery surface using the browser's dashboard credentials."""
+    """Page the Scope directory using the current Dashboard identity's read access."""
+    from powercontext.server.app import _require_scope_application
 
-    params = {"limit": "25"}
-    if query:
-        params.update(query=query, query_field="title")
-    if cursor is not None:
-        params["cursor"] = cursor
     api = DashboardAPI(request)
     try:
-        result = await api.read("/v1/scopes?" + urlencode(params))
-        items = result["items"]
-        navigation = {}
-        if api.builtin is not None:
-            identities = tuple(item["scope_id"] for item in items) + (() if current is None else (current,))
-            navigation = await api.builtin.scopes.navigation(identities)
-        for item in items:
-            item["display_title"] = navigation.get(item["scope_id"], {}).get("display_title", item["title"])
+        result, readable = await api.scope_directory(query=query, cursor=cursor)
+        identities = tuple(item["scope_id"] for item in result["items"])
+        navigation = await _require_scope_application(request).navigation(
+            identities + ((current,) if current else ()), readable=readable
+        )
         selected = navigation.get(current)
         parent = None if selected is None else navigation.get(selected["parent_scope_id"])
         return JSONResponse(
             {
-                "items": [
-                    {key: item[key] for key in ("scope_id", "title", "display_title", "parent_scope_id")}
-                    for item in items
-                ],
+                "items": [navigation[scope] for scope in identities if scope in navigation],
                 "next_cursor": result["next_cursor"],
                 "current": selected,
                 "parent": parent,
@@ -678,10 +668,7 @@ async def entry_scopes(request: Request) -> HTMLResponse:
 
 
 async def load_entry_scopes(api, request, ctx):
-    params = {"limit": "25"}
-    if request.query_params.get("cursor"):
-        params["cursor"] = request.query_params["cursor"]
-    result = await api.read("/v1/scopes?" + urlencode(params))
+    result, _ = await api.scope_directory(cursor=request.query_params.get("cursor") or None)
     ctx.update(scopes=result["items"], scopes_cursor=result["next_cursor"])
 
 
@@ -829,13 +816,6 @@ async def method_generation(request: Request) -> Response:
         return render(request, ctx)
     finally:
         await api.client.aclose()
-
-
-@router.get("/team-memory")
-async def team_memory_bookmark(request: Request) -> RedirectResponse:
-    path = "/dashboard/plugins/team-memory"
-    params = {key: request.query_params[key] for key in ("scope", "lang", "period") if key in request.query_params}
-    return RedirectResponse(path + ("?" + urlencode(params) if params else ""), status_code=303)
 
 
 @router.get("/{page}")

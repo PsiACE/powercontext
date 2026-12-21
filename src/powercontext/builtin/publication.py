@@ -229,6 +229,20 @@ class ArtifactPublicationApplication:
             )
             return None if row is None else _decode_publication(row)
 
+    async def copied_artifact_ids(self, scope_id: str, family: str, artifact_ids: tuple[str, ...]) -> set[str]:
+        if not artifact_ids:
+            return set()
+        table = ARTIFACT_PUBLICATIONS_TABLE
+        async with self._database.transaction() as connection:
+            rows = await connection.scalars(
+                select(table.c.target_artifact_id).where(
+                    table.c.target_scope_id == scope_id,
+                    table.c.target_family == family,
+                    table.c.target_artifact_id.in_(artifact_ids),
+                )
+            )
+            return set(rows)
+
     async def _find_request(
         self,
         connection: AsyncConnection,

@@ -45,6 +45,8 @@ from powercontext.sources import SourceProjectionKey, SourceRef
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncEngine
 
+    from powercontext.client import PowerContextClient
+
 ResourceT = TypeVar("ResourceT")
 LifecycleState = Literal["active", "deprecated", "retired"]
 BUILTIN_FAMILIES = frozenset({
@@ -242,6 +244,8 @@ class ApplicationPluginSpec(PluginSpec):
 
     kind: Literal["application"] = "application"
     api: PluginApiSpec
+    schedule: Interval | None = None
+    timeout_seconds: float = Field(default=300, gt=0)
 
 
 class ArtifactPluginSpec(PluginSpec):
@@ -425,6 +429,8 @@ class PluginContext:
         models: PluginModels | None = None,
         host: Any = None,
         center: PluginCenter | None = None,
+        user_scope_read: Callable[[str, str], Awaitable[bool]] | None = None,
+        user_artifact_share: Callable[[str, str, ArtifactRef], Awaitable[bool]] | None = None,
     ) -> None:
         self.name = name
         # Set only on a device runner: the plugin's own routes on the central Server.
@@ -436,6 +442,8 @@ class PluginContext:
         self._storage = storage
         self._resources = resources
         self._host = host
+        self._user_scope_read = user_scope_read
+        self._user_artifact_share = user_artifact_share
 
     @property
     def storage(self) -> PluginStorage:
@@ -493,6 +501,18 @@ class PluginContext:
     def scopes(self) -> PluginScopes:
         return self._request_host().scopes()
 
+    async def user_can_read_scope(self, user_id: str, scope_id: str, /) -> bool:
+        """Check Core Access without request-specific group claims."""
+        if self._user_scope_read is not None:
+            return await self._user_scope_read(user_id, scope_id)
+        return await self._request_host().user_can_read_scope(user_id, scope_id)
+
+    async def user_can_share_artifact(self, user_id: str, scope_id: str, artifact: ArtifactRef, /) -> bool:
+        """Check the user's Artifact share permission from a scheduled application."""
+        if self._user_artifact_share is None:
+            raise RuntimeError("scheduled application access is unavailable")  # noqa: TRY003
+        return await self._user_artifact_share(user_id, scope_id, artifact)
+
 
 class PluginSources(Protocol):
     async def submit(self, scope_id: str, definition: str, value: BaseModel, /) -> SourceRef: ...
@@ -510,11 +530,22 @@ class PluginScope(BaseModel):
 class PluginScopes(Protocol):
     async def get(self, scope_id: str, /) -> PluginScope | None: ...
 
-    async def create(self, *, title: str, summary: str, idempotency_key: str) -> PluginScope: ...
+    @property
+    def user_grants_available(self) -> bool: ...
+
+    async def grant_user(
+        self, scope_id: str, user_id: str, /, *, role: Literal["scope.contributor", "scope.admin"], idempotency_key: str
+    ) -> None: ...
+
+    async def create(
+        self, *, title: str, summary: str, idempotency_key: str, grant_creator_read: bool = False
+    ) -> PluginScope: ...
 
     async def update(self, scope_id: str, /, *, expected_version: int, title: str, summary: str) -> PluginScope: ...
 
     async def list(self) -> tuple[PluginScope, ...]: ...
+
+    async def readable(self, scope_ids: tuple[str, ...], /) -> set[str]: ...
 
 
 class ArtifactReads(Protocol):
@@ -759,11 +790,21 @@ USER_CHANGE_METHODS = ("create_artifact", "update_artifact", "merge_artifacts", 
 
 
 class CoreCall(BaseModel):
-    """Run one built-in operation in an application route's Scope, under the caller's identity."""
+    """Run one supported built-in operation under the application route caller's identity."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     operation: Literal[
+        "scope_list",
+        "scope_update_metadata",
+        "scope_roles",
+        "scope_bindings_list",
+        "scope_binding_create",
+        "scope_binding_revoke",
+        "scope_subject_search",
+        "server_user_search",
+        "dream_create",
+        "dream_artifact_progress",
         "artifact_list",
         "artifact_revision",
         "artifact_replace",
@@ -787,6 +828,17 @@ class ApplicationPlugin(ApplicationPluginSpec):
     setup: Callable[[PluginContext], Awaitable[Any]] = Field(exclude=True)
     api: PluginApi
     upgrade: Callable[[PluginContext], Awaitable[None]] | None = Field(default=None, exclude=True)
+    run: Callable[[PowerContextClient], Awaitable[None]] | None = Field(default=None, exclude=True)
+    run_with_context: Callable[[PowerContextClient, PluginContext], Awaitable[None]] | None = Field(
+        default=None, exclude=True
+    )
+
+    @model_validator(mode="after")
+    def scheduled_callback(self) -> ApplicationPlugin:
+        callbacks = int(self.run is not None) + int(self.run_with_context is not None)
+        if callbacks != int(self.schedule is not None):
+            raise ValueError("application plugins with a schedule require exactly one callback")  # noqa: TRY003
+        return self
 
 
 class ArtifactPlugin(ArtifactPluginSpec):

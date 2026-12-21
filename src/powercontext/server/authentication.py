@@ -16,12 +16,13 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass
 from secrets import compare_digest
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
-from powercontext.builtin.authz import GroupRef, PrincipalRef
+from powercontext.builtin.authz import AccessSubjectRef, GroupRef, PrincipalRef
 
 _MAX_AUTHENTICATED_GROUPS = 100
 
@@ -91,6 +92,13 @@ class AuthenticationProvider(Protocol):
     async def readiness(self) -> ProviderReadiness: ...
 
 
+@runtime_checkable
+class SubjectDirectory(Protocol):
+    """Optional identity lookup supplied by the deployment's authentication provider."""
+
+    async def search_subjects(self, query: str, /, *, limit: int) -> tuple[AccessSubjectRef, ...]: ...
+
+
 class StaticBearerAuthenticationProvider:
     """Map one constant-time validated bearer token to one fixed service Principal."""
 
@@ -126,6 +134,7 @@ __all__ = (
     "AuthenticationUnavailableError",
     "ProviderReadiness",
     "StaticBearerAuthenticationProvider",
+    "SubjectDirectory",
 )
 
 
@@ -169,6 +178,20 @@ class MultiBearerAuthenticationProvider:
 
     def principals(self) -> tuple[PrincipalRef, ...]:
         return tuple(PrincipalRef(**value["subject"]) for value in self._identities())
+
+    async def search_subjects(self, query: str, /, *, limit: int) -> tuple[AccessSubjectRef, ...]:
+        try:
+            principals = await asyncio.to_thread(self.principals)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise AuthenticationUnavailableError from error
+        needle = query.casefold()
+        users = {
+            principal.id: principal
+            for principal in principals
+            if principal.type == "user"
+            and (needle in principal.id.casefold() or needle in (principal.description or "").casefold())
+        }
+        return tuple(users[key] for key in sorted(users)[:limit])
 
     async def authenticate(self, request: AuthenticationRequest, /) -> AuthenticationResult:
         from hashlib import sha256

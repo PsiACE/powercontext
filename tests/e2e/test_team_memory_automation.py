@@ -14,25 +14,30 @@
 
 import asyncio
 import json
-import os
+from contextlib import asynccontextmanager
+from importlib import import_module
 from pathlib import Path
 from typing import cast
 
 import httpx
 import pytest
 
+from powercontext.artifacts import ArtifactRef
 from powercontext.builtin.artifacts.profile.service import ProfileGenerationInput
 from powercontext.builtin.artifacts.skill import SkillContent
 from powercontext.builtin.dream.generation import DreamGenerationInput
 from powercontext.builtin.dream.models import DreamPlan
 from powercontext.builtin.inference.models import GenerationResult, InferenceUsage
 from powercontext.builtin.persistence.sqlite import SQLiteConfig
+from powercontext.builtin.plugins.storage import SQLitePluginStorage
 from powercontext.builtin.runtime import BuiltinConfig
 from powercontext.client import PowerContextClient
+from powercontext.client.errors import ServerResponseError
 from powercontext.http import (
     ApproveCandidateRequest,
     CaptureContentSourceRequest,
     CreateArtifactRequest,
+    CreateDreamRunRequest,
     CreateScopeRequest,
     FlushProfileRequest,
     ListArtifactsRequest,
@@ -41,13 +46,28 @@ from powercontext.http import (
     ReplaceArtifactRequest,
 )
 from powercontext.server.app import ServerApplication, create_app
-from powercontext.team_memory.automation import run_cycle
-from powercontext.team_memory.config import (
-    AutomationConfigurationError,
-    set_dream_enabled,
-    set_publication_enabled,
-)
 from tests.e2e.dream_support import open_dream_runtime, process_pending
+
+
+@pytest.fixture
+def team_memory(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "plugins" / "team-memory"))
+    return (
+        import_module("pc_team_memory.automation"),
+        import_module("pc_team_memory.config"),
+        import_module("pc_team_memory.store"),
+    )
+
+
+@asynccontextmanager
+async def open_store(module, directory: Path):
+    storage = SQLitePluginStorage(directory / "team-memory.sqlite3")
+    try:
+        store = module.TeamMemoryStore(storage.engine())
+        await store.initialize()
+        yield store
+    finally:
+        await storage.aclose()
 
 
 class _LostPublicationResponse(httpx.AsyncBaseTransport):
@@ -145,10 +165,18 @@ async def _replace(client: PowerContextClient, scope_id: str, artifact_id: str, 
     assert result.revision == revision
 
 
-def test_automation_replays_delivery_and_derives_from_persisted_target_references(tmp_path: Path) -> None:
-    async def scenario() -> None:
-        config_path = tmp_path / "team-memory.json"
-        state_path = tmp_path / "progress.sqlite"
+async def readable_scope(user_id: str, _scope_id: str) -> bool:
+    return user_id in {"owner", "collaborator"}
+
+
+async def shareable_artifact(user_id: str, scope_id: str, _artifact) -> bool:
+    return await readable_scope(user_id, scope_id)
+
+
+def test_automation_replays_delivery_and_derives_from_persisted_target_references(tmp_path: Path, team_memory) -> None:
+    automation, _, store_module = team_memory
+
+    async def scenario(store) -> None:
         database = SQLiteConfig(url=f"sqlite+aiosqlite:///{tmp_path / 'core.sqlite'}")
         async with open_dream_runtime(
             BuiltinConfig(database=database), dream_generator=_UnexpectedGeneration()
@@ -173,72 +201,91 @@ def test_automation_replays_delivery_and_derives_from_persisted_target_reference
                 )
                 route = {"source_scope_id": source.scope_id, "target_scope_id": target.scope_id}
                 reverse = {"source_scope_id": target.scope_id, "target_scope_id": source.scope_id}
-                config_path.write_text(
-                    json.dumps({
-                        "publications": [{**route, "derive_from_experience_ids": [item.artifact_id]}, reverse],
-                        "dreams": [{"scope_id": target.scope_id}],
-                    }),
-                    encoding="utf-8",
-                )
-                before = await run_cycle(client, config_path, state_path)
+                await store.register_existing_space(target.scope_id, "team")
+                delivery = await store.add_delivery(principal="user:owner", **route)
+                await store.add_delivery(principal="user:owner", **reverse)
+                before = await automation.run_cycle(client, store, readable_scope, shareable_artifact)
                 assert before.publications == before.dreams == 0
 
-                set_publication_enabled(config_path, **route, expected_enabled=False, enabled=True)
-                set_publication_enabled(config_path, **reverse, expected_enabled=False, enabled=True)
                 await _replace(client, source.scope_id, item.artifact_id, 2)
-                await _replace(client, source.scope_id, item.artifact_id, 3)
 
-                first = await run_cycle(client, config_path, state_path)
+                first = await automation.run_cycle(client, store, readable_scope, shareable_artifact)
                 assert first.publications == 0
                 assert first.failures == ["publication: request failed"]
                 assert (
                     len((await client.list_artifacts(target.scope_id, "experience", ListArtifactsRequest())).items) == 1
                 )
 
-                retry = await run_cycle(client, config_path, state_path)
-                assert retry.publications == 2
-                assert retry.dreams == 0
-                assert retry.failures == []
+                retry = await automation.run_cycle(client, store, readable_scope, shareable_artifact)
+                assert (retry.publications, retry.dreams, retry.failures) == (1, 0, [])
+                await store.set_dream_enabled(
+                    scope_id=target.scope_id,
+                    expected_enabled=False,
+                    enabled=True,
+                )
+                assert (await automation.run_cycle(client, store, readable_scope, shareable_artifact)).dreams == 0
+                await _replace(client, source.scope_id, item.artifact_id, 3)
+                await _replace(client, source.scope_id, item.artifact_id, 4)
+                derived = await automation.run_cycle(client, store, readable_scope, shareable_artifact)
+                assert (derived.publications, derived.dreams, derived.failures) == (2, 2, [])
+
                 copies = await client.list_artifacts(target.scope_id, "experience", ListArtifactsRequest())
-                assert len(copies.items) == 2
+                assert len(copies.items) == 3
                 originals = await client.list_artifacts(source.scope_id, "experience", ListArtifactsRequest())
                 assert [item.artifact_id] == [original.artifact_id for original in originals.items]
                 bodies = [
                     await client.get_artifact_revision(target.scope_id, "experience", copy.artifact_id, copy.revision)
                     for copy in copies.items
                 ]
-                assert {body.content["lesson"] for body in bodies} == {"Lesson 2.", "Lesson 3."}
+                assert {body.content["lesson"] for body in bodies} == {"Lesson 2.", "Lesson 3.", "Lesson 4."}
 
-                set_publication_enabled(config_path, **route, expected_enabled=True, enabled=False)
-                await _replace(client, source.scope_id, item.artifact_id, 4)
-                set_dream_enabled(
-                    config_path,
-                    scope_id=target.scope_id,
-                    operation="derive_skill",
-                    expected_enabled=False,
-                    enabled=True,
+                await store.set_delivery_enabled(
+                    delivery.principal, delivery.route_id, expected_enabled=True, enabled=False
                 )
-                derived = await run_cycle(client, config_path, state_path)
-                assert derived.publications == 0
-                assert derived.dreams == 2
-                assert derived.failures == []
+                await _replace(client, source.scope_id, item.artifact_id, 5)
+                again = await automation.run_cycle(client, store, readable_scope, shareable_artifact)
+                assert (again.publications, again.dreams, again.failures) == (0, 0, [])
                 runs = await client.list_dream_runs(target.scope_id)
                 assert len(runs.runs) == 2
                 assert all(run.operation == "derive_skill" and run.status == "queued" for run in runs.runs)
-
-                again = await run_cycle(client, config_path, state_path)
-                assert again.publications == again.dreams == 0
-                assert again.failures == []
-                assert len((await client.list_dream_runs(target.scope_id)).runs) == 2
+                dream = runtime.dream.for_scope(target.scope_id)
+                matched_runs = set()
+                for body in bodies:
+                    ref = ArtifactRef(family="experience", artifact_id=body.artifact_id, revision=body.revision)
+                    matched = await dream.latest_for_artifact("derive_skill", ref, target_only=False)
+                    if body.content["lesson"] == "Lesson 2.":
+                        assert matched is None
+                    else:
+                        assert matched is not None and matched.status == "queued"
+                        matched_runs.add(matched.run_id)
+                assert matched_runs == {run.run_id for run in runs.runs}
                 assert (
-                    len((await client.list_artifacts(target.scope_id, "experience", ListArtifactsRequest())).items) == 2
+                    len((await client.list_artifacts(target.scope_id, "experience", ListArtifactsRequest())).items) == 3
                 )
+                await store.set_delivery_enabled(
+                    delivery.principal, delivery.route_id, expected_enabled=False, enabled=True
+                )
+                collaborator = await store.add_delivery(principal="user:collaborator", **route)
+                await _replace(client, source.scope_id, item.artifact_id, 6)
+                await automation.run_cycle(client, store, readable_scope, shareable_artifact)
+                assert await store.checkpoint(delivery.stream, item.artifact_id) == 6
+                assert await store.checkpoint(collaborator.stream, item.artifact_id) == 6
+                assert (
+                    len((await client.list_artifacts(target.scope_id, "experience", ListArtifactsRequest())).items) == 4
+                )
+                assert len((await client.list_dream_runs(target.scope_id)).runs) == 3
 
-    asyncio.run(scenario())
+    async def run():
+        async with open_store(store_module, tmp_path) as store:
+            await scenario(store)
+
+    asyncio.run(run())
 
 
-def test_automation_keeps_publishing_after_an_individual_artifact_is_denied(tmp_path: Path) -> None:
-    async def scenario() -> None:
+def test_automation_keeps_publishing_after_an_individual_artifact_is_denied(tmp_path: Path, team_memory) -> None:
+    automation, _, store_module = team_memory
+
+    async def scenario(store) -> None:
         database = SQLiteConfig(url=f"sqlite+aiosqlite:///{tmp_path / 'core.sqlite'}")
         async with open_dream_runtime(
             BuiltinConfig(database=database), dream_generator=_UnexpectedGeneration()
@@ -253,20 +300,9 @@ def test_automation_keeps_publishing_after_an_individual_artifact_is_denied(tmp_
                 target = await client.create_scope(
                     CreateScopeRequest(title="Team", summary="Team memory", idempotency_key="target")
                 )
-                config = tmp_path / "team-memory.json"
-                state = tmp_path / "progress.sqlite"
-                config.write_text(
-                    json.dumps({
-                        "publications": [
-                            {
-                                "source_scope_id": source.scope_id,
-                                "target_scope_id": target.scope_id,
-                                "enabled": True,
-                                "enabled_at": "2020-01-01T00:00:00Z",
-                            }
-                        ],
-                    })
-                )
+                route = {"source_scope_id": source.scope_id, "target_scope_id": target.scope_id}
+                await store.register_existing_space(target.scope_id, "team")
+                await store.add_delivery(principal="user:owner", **route)
                 items = [
                     await client.create_artifact(
                         source.scope_id,
@@ -275,44 +311,41 @@ def test_automation_keeps_publishing_after_an_individual_artifact_is_denied(tmp_
                     for lesson in ("First lesson.", "Second lesson.")
                 ]
                 transport.artifact_id = min(item.artifact_id for item in items)
-                report = await run_cycle(client, config, state)
+                report = await automation.run_cycle(client, store, readable_scope, shareable_artifact)
                 assert report.publications == 1
                 assert report.failures == ["publication: HTTP 403"]
-                assert (await run_cycle(client, config, state)).publications == 0
+                assert (await automation.run_cycle(client, store, readable_scope, shareable_artifact)).publications == 0
+
+    async def run():
+        async with open_store(store_module, tmp_path) as store:
+            await scenario(store)
+
+    asyncio.run(run())
+
+
+def test_publication_toggle_preserves_the_opt_in_period_on_retry(tmp_path: Path, team_memory) -> None:
+    _, config_module, store_module = team_memory
+
+    async def scenario():
+        async with open_store(store_module, tmp_path) as store:
+            route = {"principal": "user:owner", "source_scope_id": "source", "target_scope_id": "team"}
+            delivery = await store.add_delivery(**route)
+            retry = await store.add_delivery(**route)
+            assert retry.enabled_at == delivery.enabled_at
+            with pytest.raises(config_module.AutomationConfigurationError, match="conflict"):
+                await store.set_delivery_enabled(
+                    delivery.principal, delivery.route_id, expected_enabled=False, enabled=True
+                )
+            await store.set_delivery_enabled(delivery.principal, delivery.route_id, expected_enabled=True, enabled=True)
+            assert (await store.deliveries())[0].enabled_at == delivery.enabled_at
 
     asyncio.run(scenario())
 
 
-def test_dashboard_automation_switch_only_changes_a_preconfigured_route(tmp_path: Path) -> None:
-    config_path = tmp_path / "team-memory.json"
-    route = {"source_scope_id": "source", "target_scope_id": "team"}
-    config_path.write_text(json.dumps({"publications": [route]}), encoding="utf-8")
-    if os.name == "posix":
-        config_path.chmod(0o640)
-    original_permissions = config_path.stat()
-    with pytest.raises(AutomationConfigurationError, match="rule_not_found"):
-        set_publication_enabled(
-            config_path, source_scope_id="source", target_scope_id="unconfigured", expected_enabled=False, enabled=True
-        )
-    published = set_publication_enabled(config_path, **route, expected_enabled=False, enabled=True)
-    timestamp = published.publications[0].enabled_at
-    assert timestamp is not None
-    updated_permissions = config_path.stat()
-    assert (updated_permissions.st_mode, updated_permissions.st_uid, updated_permissions.st_gid) == (
-        original_permissions.st_mode,
-        original_permissions.st_uid,
-        original_permissions.st_gid,
-    )
-    with pytest.raises(AutomationConfigurationError, match="conflict"):
-        set_publication_enabled(config_path, **route, expected_enabled=False, enabled=True)
-    unchanged = set_publication_enabled(config_path, **route, expected_enabled=True, enabled=True)
-    assert unchanged.publications[0].enabled_at == timestamp
+def test_manual_dream_reuses_existing_experience_and_skill_evidence(tmp_path: Path, team_memory) -> None:
+    automation, _, store_module = team_memory
 
-
-def test_automation_admits_exact_revision_inputs_from_existing_receipts(tmp_path: Path) -> None:
     async def scenario() -> None:
-        config_path = tmp_path / "team-memory.json"
-        state_path = tmp_path / "progress.sqlite"
         database = SQLiteConfig(url=f"sqlite+aiosqlite:///{tmp_path / 'core.sqlite'}")
         async with open_dream_runtime(
             BuiltinConfig(database=database),
@@ -365,84 +398,78 @@ def test_automation_admits_exact_revision_inputs_from_existing_receipts(tmp_path
                         "outcome": "failure",
                     })
                 )
-                config_path.write_text(
-                    json.dumps({
-                        "dreams": [
-                            {
-                                "scope_id": scope_id,
-                                "refine_experience": True,
-                                "refinements": [
-                                    {
-                                        "target": {
-                                            "family": "experience",
-                                            "artifact_id": experience.artifact_id,
-                                            "revision": 2,
-                                        },
-                                        "sources": [evidence.source.model_dump(mode="json", exclude_none=True)],
-                                    },
-                                    {
-                                        "target": {
-                                            "family": "experience",
-                                            "artifact_id": experience.artifact_id,
-                                            "revision": 1,
-                                        },
-                                        "sources": [evidence.source.model_dump(mode="json", exclude_none=True)],
-                                    },
-                                ],
-                                "revise_skill": True,
-                                "skill_revisions": [
-                                    {
-                                        "target": target_skill,
-                                        "sources": [usage.source.model_dump(mode="json", exclude_none=True)],
-                                    }
-                                ],
-                            }
-                        ]
-                    }),
-                    encoding="utf-8",
-                )
+                async with open_store(store_module, tmp_path) as store:
+                    report = await automation.run_cycle(client, store, readable_scope, shareable_artifact)
+                    assert (report.publications, report.dreams, report.failures) == (0, 0, [])
+                    assert not (await client.list_dream_runs(scope_id)).runs
 
-                report = await run_cycle(client, config_path, state_path)
-                assert report.failures == ["refine_experience: HTTP 409"]
-                runs = (await client.list_dream_runs(scope_id)).runs
-                assert {run.operation: run.target.artifact_id for run in runs if run.target is not None} == {
-                    "refine_experience": experience.artifact_id,
-                    "revise_skill": skill.artifact_id,
-                }
-                skill_run = next(run for run in runs if run.operation == "revise_skill")
-                await process_pending(runtime)
-                await process_pending(runtime)
-                completed = await client.get_dream_run(scope_id, skill_run.run_id)
-                assert completed.status == "succeeded", completed.error
-                assert completed.candidate is not None
-                approved = await client.approve_candidate(
-                    ApproveCandidateRequest(
-                        scope_id=scope_id,
-                        candidate_id=completed.candidate.candidate_id,
-                        expected_version=completed.candidate.version,
+                    def revision_request(operation, target, receipt, key):
+                        return CreateDreamRunRequest.model_validate({
+                            "operation": operation,
+                            "target": target,
+                            "artifacts": [target],
+                            "sources": [{"source_type": receipt.source.name, "source_id": receipt.source.source_id}],
+                            "idempotency_key": key,
+                        })
+
+                    target_experience = {"family": "experience", "artifact_id": experience.artifact_id, "revision": 1}
+                    stale = revision_request(
+                        "refine_experience",
+                        {**target_experience, "revision": 2},
+                        evidence,
+                        "stale-experience",
                     )
-                )
-                assert approved.result_artifact is not None
-                assert approved.result_artifact.revision == 2
-                assert approved.result_artifact.artifact_id == skill.artifact_id
-                assert all(
-                    source.source_type != "skill-usage" for source in (await client.list_sources(scope_id)).items
-                )
-                assert (
-                    await http.get(f"/v1/scopes/{scope_id}/sources/skill-usage/{usage.source.source_id}")
-                ).status_code == 404
-                await client.put_profile_policy(
-                    scope_id, PutProfilePolicyRequest(generation_enabled=True, expected_version=0)
-                )
-                profile = await client.flush_profile(FlushProfileRequest(scope_id=scope_id))
-                assert profile.processed_source_count == 1
-                assert profile.current_cursor == profile.high_watermark
-                again = await client.flush_profile(FlushProfileRequest(scope_id=scope_id))
-                assert again.status == "noop"
-                assert again.processed_source_count == 0
-                assert again.previous_cursor == again.current_cursor == profile.current_cursor
-                replay = await run_cycle(client, config_path, state_path)
-                assert replay.dreams == 0
-                assert len((await client.list_dream_runs(scope_id)).runs) == 2
+                    with pytest.raises(ServerResponseError) as error:
+                        await client.create_dream_run(scope_id, stale)
+                    assert error.value.status_code == 409
+                    refine_run = await client.create_dream_run(
+                        scope_id,
+                        revision_request("refine_experience", target_experience, evidence, "refine-experience"),
+                    )
+                    skill_run = await client.create_dream_run(
+                        scope_id,
+                        revision_request("revise_skill", target_skill, usage, "revise-skill"),
+                    )
+                    await process_pending(runtime)
+                    await process_pending(runtime)
+                    exact_target = ArtifactRef.model_validate(target_experience)
+                    progress = await runtime.dream.for_scope(scope_id).latest_for_artifact(
+                        "refine_experience", exact_target, target_only=True
+                    )
+                    assert progress is not None and progress.run_id == refine_run.run_id
+                    assert progress.status == "succeeded" and progress.outcome == "no_change"
+                    assert progress.candidate is None
+                    completed = await client.get_dream_run(scope_id, skill_run.run_id)
+                    assert completed.status == "succeeded", completed.error
+                    assert completed.candidate is not None
+                    approved = await client.approve_candidate(
+                        ApproveCandidateRequest(
+                            scope_id=scope_id,
+                            candidate_id=completed.candidate.candidate_id,
+                            expected_version=completed.candidate.version,
+                        )
+                    )
+                    assert approved.result_artifact is not None
+                    assert approved.result_artifact.revision == 2
+                    assert approved.result_artifact.artifact_id == skill.artifact_id
+                    assert all(
+                        source.source_type != "skill-usage" for source in (await client.list_sources(scope_id)).items
+                    )
+                    assert (
+                        await http.get(f"/v1/scopes/{scope_id}/sources/skill-usage/{usage.source.source_id}")
+                    ).status_code == 404
+                    await client.put_profile_policy(
+                        scope_id, PutProfilePolicyRequest(generation_enabled=True, expected_version=0)
+                    )
+                    profile = await client.flush_profile(FlushProfileRequest(scope_id=scope_id))
+                    assert profile.processed_source_count == 1
+                    assert profile.current_cursor == profile.high_watermark
+                    again = await client.flush_profile(FlushProfileRequest(scope_id=scope_id))
+                    assert again.status == "noop"
+                    assert again.processed_source_count == 0
+                    assert again.previous_cursor == again.current_cursor == profile.current_cursor
+                    replay = await automation.run_cycle(client, store, readable_scope, shareable_artifact)
+                    assert replay.dreams == 0
+                    assert len((await client.list_dream_runs(scope_id)).runs) == 2
 
     asyncio.run(scenario())

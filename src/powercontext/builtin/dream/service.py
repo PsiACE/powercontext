@@ -272,6 +272,16 @@ class DreamService:
         async with self._transaction() as connection:
             return await self.repository.list(connection, scope_id, request)
 
+    async def latest_for_artifact(
+        self, scope_id: str, principal_id: str, operation: DreamOperation, artifact: ArtifactRef, *, target_only: bool
+    ) -> DreamRun | None:
+        await self._authorize(scope_id, principal_id, "read")
+        await self._authorize(scope_id, principal_id, "read", artifact)
+        async with self._transaction() as connection:
+            return await self.repository.latest_for_artifact(
+                connection, scope_id, operation, artifact, target_only=target_only
+            )
+
     async def execute(self) -> bool:  # noqa: C901 - fenced admission, fair dispatch, and bounded recovery
         """Execute one accepted Run attempt within a Supervisor Scope invocation.
 

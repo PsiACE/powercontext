@@ -5,72 +5,93 @@ description: Deliver Experience into a shared Scope and submit Dream proposals f
 
 # Automate team and project memory
 
-Use an ordinary Scope for each team or project. Run the automation alongside the Server using its public Client API. Configure the runner's own identity with the permissions for each action. For publication, the identity needs source read access for discovery, `artifact.share` on the Experience, and `scope.admin` on the destination. Dream admission uses the same permissions as a regular Dream request, including write permission on any revision target. Keep the API token in the runner environment.
+Use an ordinary Scope for each team or project. Installing the team memory plugin schedules its automation on
+the Server's global Supervisor. In enforced mode the job uses the existing
+`POWERCONTEXT_SERVER_ACCESS_BACKGROUND_PRINCIPAL_ID`. Give that identity read access to the source Scope,
+`artifact.share` on the Experience, and `scope.admin` on the destination. Ordinary Dream access checks also apply,
+including write access to a revision target.
 
 ## Install the workspace
 
 Deploy the repository's `plugins/team-memory` directory under the Server's plugin directory. Set
 `POWERCONTEXT_SERVER_PLUGINS_DIR` to that parent directory and `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=true` to
-show the workspace. Set `POWERCONTEXT_TEAM_MEMORY_CONFIG` to the absolute path of the same JSON file passed to
-the runner. The default is `team-memory.json` in the PowerContext data directory.
+show the workspace.
 
 Open **Plugins → Team and project memory** at `/dashboard/plugins/team-memory`. Artifact revisions, Dream Prompts,
 and Review are accessed with the caller's current permissions. The plugin declares its API below
 `/v1/plugins/team-memory/api/` and publishes its route schema at `/v1/plugins/team-memory/openapi.json`.
 
-## Configure publication and Dream
+## Create workspaces and manage membership
 
-Create a JSON file that the operator and runner can access. Replace the example Scope and Artifact IDs with actual IDs. Omit an operation to leave it disabled.
+Use **New team or project** to create a shared Scope. Both kinds are independent. Creation requires
+`server.admin`. With enforced Access, a read grant makes the new Scope available to its creator in the selector.
+To register an existing Scope, select it in the Dashboard header and open **My deliveries**. Choose
+**Register this workspace as a team or project**. Registration requires `server.admin` and administration of that Scope.
 
-```json
-{
-  "publications": [
-    {
-      "source_scope_id": "personal-scope",
-      "target_scope_id": "project-scope",
-      "enabled": false,
-      "derive_from_experience_ids": ["reviewed-source-experience"]
-    }
-  ],
-  "dreams": [
-    {
-      "scope_id": "project-scope",
-      "derive_skill": true,
-      "derive_experience_ids": [],
-      "refine_experience": true,
-      "refinements": [
-        {
-          "target": {"family": "experience", "artifact_id": "project-experience", "revision": 2},
-          "sources": [{"source_type": "content", "source_id": "follow-up-outcome"}]
-        }
-      ],
-      "revise_skill": true,
-      "skill_revisions": [
-        {
-          "target": {"family": "skill", "artifact_id": "project-skill", "revision": 3},
-          "sources": [{"source_type": "skill-usage", "source_id": "observed-skill-usage"}]
-        }
-      ]
-    }
-  ]
-}
-```
+Open **Settings → Workspace details** to change the name and summary of a team or project you can read and administer.
 
-- Enable a preconfigured publication route in the team memory Dashboard, or set `enabled` and `enabled_at` together in the file. Use an ISO 8601 timestamp with an explicit timezone. A route delivers the exact Experience revisions with local provenance committed after it was enabled. An unedited copy has no local provenance and will not be forwarded automatically. Experience revision discovery uses the public pages of currently visible heads and their revision history in the source Scope. Use synchronized clocks on the Server and runner. Re-enabling starts a new delivery window. Turning off a route stops new attempts. A request already sent to the Server can still finish.
-- `derive_from_experience_ids` selects which source Experiences can initiate Skill derivation from their exact copies. The runner records those references when publication succeeds. Turn on `derive_skill` in the destination Scope to submit them for processing. Use `derive_experience_ids` for an independent set of existing Experiences in that Scope. The runner submits their current exact versions together.
-- `refinements` supplies exact targets and supporting Sources in the same Scope. `skill_revisions` takes the exact Skill target and the `skill-usage` Source references returned by the existing usage API. Append those references when the collecting integration has evidence worth reviewing. The config accepts the Source receipt reference with `name` or a Dream Source reference with `source_type`. Public Source listing does not expose Skill usage, so the runner does not discover usage on its own.
-- Reuse the Server's existing Experience incubation for regular Task Outcome Sources. Each submitted Dream uses the operation's Scope-owned Prompt and produces, at most, a pending candidate for the existing Review workflow.
+On a shared workspace, open **Members**, search for an existing user, select them, and choose a role.
+Core Access stores memberships and roles. The Dashboard's built-in identity map supports user search.
+Groups require a searchable group directory from the authentication provider and support for group grants from the
+Access provider. The member page requires enforced Access and administration rights on the selected workspace.
+
+A server administrator can select **New personal workspace**, search for and select a user from the identity directory,
+then enter a name and summary to create an ordinary Scope and grant access. For an existing Scope, select it in the
+Dashboard header, open **My deliveries → Grant access to the current Dashboard workspace**, and search for the user.
+Each Scope has its own permissions.
+Members can use a team or project as soon as they have access to it.
+
+## Configure delivery and Dream
+
+1. Open **My deliveries**, or select **Deliver to this workspace** in a team or project. Choose a source you can
+   administer and a destination you can read, then enable the route in one action. Each route records the user,
+   source, and destination and can be disabled or removed separately. Select **View my Experiences and Skills** to open
+   a personal source in the main Dashboard. Choose a workspace first if the project has multiple personal sources, or if
+   no route is configured and you can administer multiple personal sources. The plugin copies eligible Experience
+   revisions saved after you enable the route. Before each copy, the Worker uses Core Access to check that the user may
+   share the source Artifact and read the destination.
+   Group claims supplied only on login are unavailable to the Worker. If a required permission is lost, the route
+   pauses and copies already delivered stay in the destination. Before the first copy, **Last delivery** asks you to save
+   an eligible new revision and explains that delivery runs on a schedule. After delivery, it shows the latest delivery time.
+   An enabled route resumes from its checkpoint when permission returns. Turning a route off and back on starts a new
+   delivery window. An unedited copy is not forwarded again.
+2. If you administer the destination, select it and enable **Derive Skills** under **Automatic Dream proposals**.
+   Administrators can also configure its Dream prompts. A new Experience
+   copied into this Scope while the option is enabled can now produce a pending Skill proposal. Previously
+   delivered Experience is available for manual Dream.
+3. Open **Experiences** or **Skills** to work with saved records. An Experience can seed a Skill proposal. To refine
+   an Experience or revise a Skill, open the record and choose a supporting Experience from the same Scope. The
+   workspace submits the selected revisions through Core Dream. Find resulting proposals in **Review**, using
+   the Experience or Skill filter.
+   **Dream progress** on an Experience shows the latest derivation and refinement for that revision. Queued and
+   running states update automatically, and you can refresh manually. Open the resulting proposal from the task,
+   or go directly to review if you have review permission.
+
+The plugin workspace selector lists teams and projects the current identity can read. Each user manages the
+routes they enabled. Task Outcome evidence still enters the Server's Experience
+incubation process. A Dream uses the destination Scope's prompt for its operation.
+
+## Storage
+
+Dashboard and the Worker share the Plugin Storage supplied by the host. SQLite uses a database file dedicated to
+the plugin. OceanBase and seekdb use a plugin database. The plugin stores settings and progress in these tables.
+
+| Table | Primary key or identifier | Data |
+| --- | --- | --- |
+| `shared_spaces` | `scope_id` | Team or project classification |
+| `space_registrations` | `request_key` | Idempotent workspace creation request and result |
+| `delivery_routes` | `principal, route_id` | Source, destination, opt-in, start time, latest delivery, and source-permission pause marker |
+| `dream_settings` | `scope_id` | Whether to derive skills automatically |
+| `checkpoints` | `stream, subject` | Experience revision processed per route and completed Dream requests |
+| `pending_derivations` | `sequence` | Destination Scope, Experience ID, and revision for pending Dream requests |
+
+The deployment's authentication provider supplies users and groups. Core Access keeps member grants in
+`pc_access_relationships`.
 
 ## Run the automation
 
-Use an environment containing `powercontext[builtin,client]`. Set `POWERCONTEXT_CLIENT_SERVER_URL` and `POWERCONTEXT_CLIENT_API_TOKEN` for the automation identity. Keep the progress database on persistent storage and use the same path on restart.
-
-To edit the configuration from Dashboard, give the Server process ownership of the configuration file and write access to its directory. On POSIX, the runner can read it through a shared group. Dashboard preserves the file owner, group and mode when saving.
-
-When an integration updates the JSON while Dashboard is enabled, resolve the configuration path and hold a `filelock.FileLock` on the adjacent `<filename>.lock` for the whole read, edit and atomic replacement. This keeps new receipts and changes to settings from overwriting each other.
-
-```sh
-python -m powercontext.team_memory --config /path/to/team-memory.json --state /path/to/progress.sqlite
-```
-
-Use `--once` with an external scheduler. The runner reloads settings before each new publication or Dream submission. A stable request key allows the Server to replay an acknowledged operation after a lost response. The progress database stores references and checkpoints. Keep the configuration path and progress path distinct and use a separate progress database for each Server.
+The plugin requests a pass once a minute while it is loaded. In split deployments install it on the Server with
+the `background` role to run automation, and on the `api` role to serve the workspace. Configure both roles
+to use the same Plugin Storage. The global Supervisor schedules the Worker.
+Removing the plugin stops future passes once the Server detects the removal. A publication or Dream already accepted
+by Core can still finish.

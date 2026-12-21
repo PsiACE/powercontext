@@ -21,7 +21,7 @@ import base64
 import json
 from contextlib import nullcontext, suppress
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import httpx
 from fastapi import Request
@@ -29,7 +29,7 @@ from pydantic import ValidationError
 
 from powercontext.artifacts import ArtifactRef
 from powercontext.builtin.artifacts.topic_memory import TopicMemoryBrowseCursor
-from powercontext.builtin.authz import AccessAction, ResourceRef
+from powercontext.builtin.authz import AccessAction, AccessResourceType, AuthorizedResourceFilter, ResourceRef
 from powercontext.builtin.authz.service import _require_allowed, access_control_for_mode
 from powercontext.builtin.runtime.models import GetTopicMemoryRequest
 from powercontext.errors import ArtifactNotFoundError
@@ -104,6 +104,59 @@ class DashboardAPI:
         except ReadError:
             return False
         return result.get("allowed") is True
+
+    async def scope_directory(
+        self, *, query: str = "", cursor: str | None = None
+    ) -> tuple[dict[str, Any], set[str] | None]:
+        """Page titles under Scope read access and retain visibility for current and ancestor labels."""
+        from powercontext.server.app import (
+            _access_audit_context,
+            _query_authorized_resources,
+            _require_access_control,
+            _require_scope_application,
+        )
+
+        query = query.strip()
+        if self.app.state.access_mode == "disabled":
+            params = {"limit": "25"}
+            if query:
+                params.update(query=query, query_field="title")
+            if cursor is not None:
+                params["cursor"] = cursor
+            return await self.read("/v1/scopes?" + urlencode(params)), None
+
+        readable: set[str] = set()
+
+        async def query_resources(authorized: AuthorizedResourceFilter) -> tuple[ResourceRef, ...]:
+            resources = await _query_authorized_resources(
+                self.request, authorized, resource_type=AccessResourceType.SCOPE, family=None
+            )
+            readable.update(resource.scope_id for resource in resources if resource.scope_id is not None)
+            if not query:
+                return resources
+            matches = await scopes.matching_scope_titles(readable, query)
+            return tuple(resource for resource in resources if resource.scope_id in matches)
+
+        try:
+            access = _require_access_control(self.request)
+            scopes = _require_scope_application(self.request)
+            page = await access.list_resources(
+                current_principal(),
+                action=AccessAction.SCOPE_READ,
+                resource_type=AccessResourceType.SCOPE,
+                cursor=cursor,
+                limit=25,
+                context=_access_audit_context("dashboard_scope_directory"),
+                query_resources=query_resources,
+            )
+            identities = tuple(resource.scope_id for resource in page.items if resource.scope_id is not None)
+            descriptors = await scopes.list(scope_ids=identities)
+        except Exception as error:
+            raise ReadError.from_exception(error) from error
+        return {
+            "items": [item.model_dump(mode="json") for item in descriptors],
+            "next_cursor": page.next_cursor,
+        }, readable
 
     async def record(self, scope: str, family: str, artifact: str, revision: int) -> dict[str, Any]:
         value = await self.artifact_revision(scope, family, artifact, revision)

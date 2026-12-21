@@ -15,10 +15,15 @@
 """Local admission regressions; native split-role acceptance lives in test_background_metrics."""
 
 import asyncio
+from contextlib import closing
+from pathlib import Path
+from shutil import copytree, ignore_patterns
+from sqlite3 import connect
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import create_engine
 from typer.testing import CliRunner
 
@@ -26,9 +31,10 @@ from powercontext.builtin.persistence.migrations.connections import MaintenanceC
 from powercontext.builtin.persistence.migrations.deployment import deployment_runner
 from powercontext.builtin.persistence.migrations.models import MigrationError
 from powercontext.builtin.persistence.sqlite import SQLiteConfig
+from powercontext.builtin.runtime import RuntimeConfig
 from powercontext.server import cli
 from powercontext.server.factory import create_server_app
-from powercontext.server.settings import McpConfig, ServerSettings
+from powercontext.server.settings import AccessControlConfig, BearerAuthConfig, McpConfig, ServerSettings
 from powercontext.server.tracing import ServerTracing
 
 
@@ -109,3 +115,35 @@ def test_managed_storage_remains_usable_by_background_runner_and_api(tmp_path, m
         assert response.json()["title"] == "Preserved scope"
         assert client.get("/health/ready").status_code == 200
     assert runner.verify().state == "ready"
+
+
+def test_enforced_background_startup_initializes_team_memory_storage(tmp_path, monkeypatch):
+    monkeypatch.setenv("POWERCONTEXT_HOME", str(tmp_path / "home"))
+    plugins = tmp_path / "installed"
+    copytree(
+        Path(__file__).resolve().parents[2] / "plugins" / "team-memory",
+        plugins / "team-memory",
+        ignore=ignore_patterns("__pycache__"),
+    )
+    settings = ServerSettings(
+        database=SQLiteConfig(url=f"sqlite+aiosqlite:///{tmp_path / 'core.db'}"),
+        runtime=RuntimeConfig(artifact_processing_families=()),
+        access=AccessControlConfig(mode="enforced", background_principal_id="processing"),
+        auth=BearerAuthConfig(token=SecretStr("background-admission-test")),
+        plugins_dir=plugins,
+    )
+
+    async def serve(_application, _settings, stopped):
+        stopped.set()
+
+    monkeypatch.setattr(cli, "serve_background_metrics", serve)
+    tracing = ServerTracing.context_only(role="background")
+    try:
+        asyncio.run(cli._run_background_async(settings, tracing))
+    finally:
+        tracing.shutdown()
+
+    database = tmp_path / "home" / "plugins" / "team-memory.sqlite3"
+    assert database.is_file()
+    with closing(connect(database)) as connection:
+        assert connection.execute("SELECT count(*) FROM delivery_routes").fetchone() == (0,)

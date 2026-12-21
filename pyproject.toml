@@ -227,6 +227,7 @@ only-include = ["src", "pyproject.toml", "README.md", "LICENSE", "LICENSES"]
 python = "./.venv"
 python-version = "3.11"
 extra-paths = [
+    "./plugins/team-memory",
     "./scripts",
     "./deploy/observability",
     "./desktop/tests",

@@ -17,11 +17,13 @@
 from __future__ import annotations
 
 from contextvars import ContextVar, Token
+from typing import Literal
 
 from powercontext.builtin.authz import PrincipalRef
 from powercontext.server.authentication import AuthenticationResult
 
-_internal_bridge: ContextVar[bool] = ContextVar("powercontext_internal_bridge", default=False)
+Bridge = Literal["mcp", "background"]
+_internal_bridge: ContextVar[Bridge | None] = ContextVar("powercontext_internal_bridge", default=None)
 _request_id: ContextVar[str | None] = ContextVar("powercontext_request_id", default=None)
 _principal: ContextVar[PrincipalRef | None] = ContextVar("powercontext_principal", default=None)
 _authentication: ContextVar[AuthenticationResult | None] = ContextVar("powercontext_authentication", default=None)
@@ -39,7 +41,7 @@ def current_request_id() -> str | None:
     return _request_id.get()
 
 
-def bind_principal(principal: PrincipalRef) -> Token[PrincipalRef | None]:
+def bind_principal(principal: PrincipalRef | None) -> Token[PrincipalRef | None]:
     return _principal.set(principal)
 
 
@@ -69,16 +71,20 @@ def current_authentication() -> AuthenticationResult | None:
     return _authentication.get()
 
 
-def bind_internal_bridge() -> Token[bool]:
-    return _internal_bridge.set(True)
+def bind_internal_bridge(transport: Bridge = "mcp") -> Token[Bridge | None]:
+    return _internal_bridge.set(transport)
 
 
-def reset_internal_bridge(token: Token[bool]) -> None:
+def reset_internal_bridge(token: Token[Bridge | None]) -> None:
     _internal_bridge.reset(token)
 
 
 def is_internal_bridge() -> bool:
-    return _internal_bridge.get()
+    return _internal_bridge.get() is not None
+
+
+def request_transport() -> str:
+    return _internal_bridge.get() or "http"
 
 
 __all__ = [
@@ -90,6 +96,7 @@ __all__ = [
     "current_principal",
     "current_request_id",
     "is_internal_bridge",
+    "request_transport",
     "reset_authentication",
     "reset_internal_bridge",
     "reset_principal",

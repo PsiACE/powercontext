@@ -41,6 +41,10 @@ limitations under the License.
     return send({ method, path }, options);
   }
 
+  function openMethods(scopeId) {
+    window.parent.postMessage({ type: "powercontext.open-methods", scopeId }, "*");
+  }
+
   // `path` follows /v1/scopes/{scopeId}/artifacts/{family}: "" lists or creates, "/{artifactId}" reads or
   // edits, "/{artifactId}/forget" forgets, and so on. `scopeId` defaults to the page's current Scope.
   function artifacts(method, path, options = {}) {
@@ -80,6 +84,6 @@ limitations under the License.
   }
 
   window.powercontextPluginClient = function () {
-    return { context: () => context, request, artifacts };
+    return { context: () => context, request, artifacts, openMethods };
   };
 })();

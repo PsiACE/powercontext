@@ -18,10 +18,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from powercontext.artifacts import ArtifactRef
 from powercontext.builtin.dream.bindings import binding_for_request
 from powercontext.builtin.dream.models import (
     CreateDreamRunRequest,
     DreamError,
+    DreamOperation,
     DreamRun,
     DreamRunPage,
     GetDreamRunRequest,
@@ -59,6 +61,14 @@ class ScopedDreamApplication:
     async def list(self, request: ListDreamRunsRequest, /) -> DreamRunPage:
         async with self._runtime._scoped_operation(self.scope_id):
             return await self._service().list(self.scope_id, self.principal_id, request)
+
+    async def latest_for_artifact(
+        self, operation: DreamOperation, artifact: ArtifactRef, *, target_only: bool
+    ) -> DreamRun | None:
+        async with self._runtime._scoped_operation(self.scope_id):
+            return await self._service().latest_for_artifact(
+                self.scope_id, self.principal_id, operation, artifact, target_only=target_only
+            )
 
 
 class DreamApplication:

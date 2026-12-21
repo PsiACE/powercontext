@@ -14,6 +14,8 @@
 
 """Exercise HTML against real runtime operations and isolated databases."""
 
+import hashlib
+import json
 import re
 from datetime import UTC, datetime
 from html import unescape
@@ -360,6 +362,83 @@ def test_scope_picker_discovers_all_pages_without_loading_the_catalog_in_ssr(das
     result = dashboard.get("/dashboard/scope-options", params={"query": selected["title"]})
     assert [item["scope_id"] for item in result.json()["items"]] == [selected["scope_id"]]
     assert dashboard.get("/dashboard/scope-options?query=" + "x" * 257).status_code == 422
+
+
+def test_scope_picker_lists_only_readable_scopes_and_ancestors(tmp_path: Path) -> None:
+    tokens = {user: token_urlsafe(24) for user in ("operator", "member", "project-admin")}
+    identities = tmp_path / "identities.json"
+    identities.write_text(
+        json.dumps({
+            "identities": [
+                {
+                    "credential_id": user,
+                    "token_digest": hashlib.sha256(token.encode()).hexdigest(),
+                    "subject": {"type": "user", "id": user},
+                }
+                for user, token in tokens.items()
+            ]
+        })
+    )
+    identities.chmod(0o600)
+    settings = ServerSettings(
+        database=SQLiteConfig(url=f"sqlite+aiosqlite:///{tmp_path}/scope-picker.db"),
+        mcp=McpConfig(enabled=False),
+        dashboard=DashboardConfig(enabled=True),
+        access=AccessControlConfig(mode="enforced"),
+        auth=BearerAuthConfig(identities_file=identities, administrators=("user:operator",)),
+    )
+
+    def headers(user: str) -> dict[str, str]:
+        return {"Authorization": f"Bearer {tokens[user]}"}
+
+    with TestClient(create_server_app(settings=settings), headers=headers("operator")) as client:
+        parent = create_scope(client, "Restricted parent")
+        personal = create_scope(client, "Personal notebook", parent["scope_id"])
+        project = create_scope(client, "Release project", parent["scope_id"])
+        for record, user, role in (
+            (personal, "member", "scope.viewer"),
+            (project, "member", "scope.viewer"),
+            (project, "project-admin", "scope.admin"),
+            (project, "project-admin", "scope.viewer"),
+            (parent, "project-admin", "scope.viewer"),
+        ):
+            scope = record["scope_id"]
+            client.post(
+                "/v1/access/bindings/create",
+                json={
+                    "resource": {"type": "scope", "scope_id": scope},
+                    "subject": {"type": "user", "id": user},
+                    "role": role,
+                    "idempotency_key": f"picker:{scope}:{user}:{role}",
+                },
+            ).raise_for_status()
+
+        for user, current, visible in (
+            ("member", personal, {personal["scope_id"], project["scope_id"]}),
+            ("project-admin", project, {project["scope_id"], parent["scope_id"]}),
+        ):
+            credentials = headers(user)
+            scope = current["scope_id"]
+            assert client.get("/v1/scopes", headers=credentials).status_code == 403
+            assert client.get("/dashboard/methods", headers=credentials, params={"scope": scope}).status_code == 200
+            picker = client.get("/dashboard/scope-options", headers=credentials, params={"current": scope})
+            result = picker.raise_for_status().json()
+            assert {item["scope_id"] for item in result["items"]} == visible
+            assert result["current"]["scope_id"] == scope
+            entry = client.get("/dashboard/entry", headers=credentials).raise_for_status().text
+            assert all(
+                (item["title"] in entry) == (item["scope_id"] in visible) for item in (parent, personal, project)
+            )
+            if user == "member":
+                assert result["parent"] is None and result["current"]["parent_scope_id"] is None
+                assert parent["title"] not in picker.text and parent["scope_id"] not in picker.text
+            else:
+                assert result["parent"]["scope_id"] == parent["scope_id"]
+                assert parent["title"] in result["current"]["display_title"]
+
+        params = {"query": personal["title"], "current": personal["scope_id"]}
+        result = client.get("/dashboard/scope-options", headers=headers("project-admin"), params=params)
+        assert result.raise_for_status().json() == {"items": [], "next_cursor": None, "current": None, "parent": None}
 
 
 def test_language_survives_navigation_without_translating_records(dashboard: TestClient) -> None:

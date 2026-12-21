@@ -24,7 +24,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequenc
 from contextlib import AsyncExitStack, asynccontextmanager, nullcontext, suppress
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, Request, Response
 from prometheus_client.exposition import choose_encoder
@@ -363,6 +363,11 @@ def create_server_app(  # noqa: C901
                     archive=runtime.archive,
                     unregister_merge=None if runtime.artifact_merge is None else runtime.artifact_merge.unregister,
                     dispatch=dispatch_plugins,
+                    application_core=(
+                        create_plugin_application_core(runtime, active_access_control, resolved.access.mode)
+                        if dispatch_plugins and resolved.plugins_dir is not None
+                        else None
+                    ),
                     inference_config=config.inference,
                     storage_root=powercontext_data_dir() / "plugins",
                     snapshot_root=powercontext_data_dir() / "plugin-versions",
@@ -853,6 +858,18 @@ __all__ = [
     "create_background_metrics_app",
     "create_server_app",
 ]
+
+
+def create_plugin_application_core(
+    runtime: BuiltinRuntime,
+    access: AccessControlService | None,
+    mode: Literal["disabled", "enforced"],
+) -> FastAPI:
+    """Bind the existing Core routes to the active runtime for scheduled plugin calls."""
+    app = create_app(access_control=access, access_mode=mode)
+    app.state.application = runtime
+    _bind_evidence_access(runtime, access, mode)
+    return app
 
 
 def create_background_metrics_app(

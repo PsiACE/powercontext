@@ -39,9 +39,11 @@ from pathlib import Path
 from typing import Any
 
 import tzlocal
+from fastapi import FastAPI
 from sqlalchemy import select
 
 from powercontext._logging import log_safely
+from powercontext.builtin.authz.worker import WorkerSecuritySpec
 from powercontext.builtin.persistence.cursors import SourceCursorRepository
 from powercontext.builtin.persistence.database import AsyncDatabase
 from powercontext.builtin.persistence.oceanbase import OceanBaseConfig
@@ -76,6 +78,7 @@ from powercontext.builtin.runtime.processing_discovery import SourceProcessingPe
 from powercontext.builtin.sources import BUILTIN_SOURCE_REGISTRY
 from powercontext.http._generated.models import PluginPage, PluginScopePage, PluginScopeState, PluginState
 from powercontext.plugins import Cron, Interval
+from powercontext.server.plugin_background import APPLICATION_JOB_SCOPE, start_application_worker
 from powercontext.server.plugin_hosts import READY_TIMEOUT_SECONDS, HostProcessBudget, PluginHost
 from powercontext.server.plugin_versions import (
     ProcessSnapshots,
@@ -158,7 +161,7 @@ class _Plugin:
                 for name, enabled in (("schedule", artifact.schedule is not None), ("sources", artifact.on_sources))
                 if enabled
             ]
-        elif source is not None and source.collect is not None:
+        elif manifest is not None and _binds(manifest):
             triggers = ["schedule"]
         scopes = artifact.scopes if artifact is not None else None if source is None else source.scopes
         return PluginState.model_validate({
@@ -198,10 +201,12 @@ def _binding_fields(manifest: PluginManifest) -> dict[str, Any]:
 
 
 def _binds(manifest: PluginManifest) -> bool:
-    """Whether the plugin has background work: generation, or collection by the Server's own runner."""
+    """Whether the plugin has work to register with the Supervisor."""
 
     if manifest.artifact is not None:
         return manifest.artifact.schedule is not None or manifest.artifact.on_sources
+    if manifest.application is not None:
+        return manifest.application.schedule is not None
     return manifest.source is not None and manifest.source.collect is not None
 
 
@@ -212,6 +217,8 @@ def _family(manifest: PluginManifest) -> str | None:
 def _worker_seconds(manifest: PluginManifest) -> float:
     if manifest.artifact is not None:
         return manifest.artifact.timeout_seconds
+    if manifest.application is not None:
+        return manifest.application.timeout_seconds
     collect = None if manifest.source is None else manifest.source.collect
     return 0.0 if collect is None else collect.timeout_seconds
 
@@ -233,15 +240,21 @@ class _VersionLauncher:
         if manifest is None:
             raise RuntimeError("the plugin is no longer loaded")  # noqa: TRY003
         self._manager.retain(plugin.snapshot, _worker_seconds(manifest))
+        security = self._manager.security_builder()
         spec = PluginWorkerSpec(
             database=self._manager.config,
             directory=str(plugin.code_directory),
             manifest=manifest.model_dump(mode="json"),
-            security=self._manager.security_builder(),
+            security=security,
             inference=self._manager.inference_config,
             storage_root=self._manager.storage_root,
-            source_bindings=() if manifest.artifact is not None else self._manager.source_bindings(),
+            source_bindings=self._manager.source_bindings() if manifest.source is not None else (),
         )
+        if manifest.application is not None:
+            app = self._manager.application_core
+            assert app is not None  # noqa: S101 - checked before binding application jobs
+            principal = None if security is None else WorkerSecuritySpec.model_validate(security).principal
+            return await start_application_worker(app, self._manager.database, principal, spec, assignment)
         entrypoint = run_plugin_worker if manifest.artifact is not None else run_source_collect_worker
         return await SpawnArtifactProcessingWorkerLauncher(partial(entrypoint, spec)).start(assignment)
 
@@ -267,6 +280,7 @@ class PluginManager:
         host_security_builder: Callable[[], dict[str, Any] | None] | None = None,
         upgrade_security_builder: Callable[[], dict[str, Any] | None] | None = None,
         serve_requests: bool = True,
+        application_core: FastAPI | None = None,
         host_processes: Mapping[str, int] | None = None,
         host_processes_total: int | None = None,
     ) -> None:
@@ -293,6 +307,7 @@ class PluginManager:
         self.upgrade_security_builder = upgrade_security_builder or security_builder
         # Instances that receive no requests (the background role) start no host processes.
         self.serve_requests = serve_requests
+        self.application_core = application_core
         self.host_processes = dict(host_processes or {})
         self.host_budget = HostProcessBudget(host_processes_total)
         # Snapshots this process made; it deletes only these, once nothing here uses them.
@@ -321,6 +336,9 @@ class PluginManager:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        for plugin in self.plugins.values():
+            if plugin.manifest is not None and plugin.manifest.application is not None and _binds(plugin.manifest):
+                await self._unbind(plugin)
         await asyncio.gather(
             *(plugin.host.close() for plugin in self.plugins.values() if plugin.host is not None),
             return_exceptions=True,
@@ -775,10 +793,13 @@ class PluginManager:
         unregister_source_binding(manifest.binding_name)
 
     async def _bind(self, plugin: _Plugin) -> None:
-        """Register the plugin's background generation or collection with the Supervisor."""
+        """Register the plugin's background work with the Supervisor."""
 
         manifest = plugin.manifest
         assert manifest is not None  # noqa: S101 - only loaded plugins bind
+        if manifest.application is not None:
+            await self._bind_application(plugin, manifest)
+            return
         generate = manifest.artifact
         if generate is None:
             await self._bind_collection(plugin, manifest)
@@ -825,8 +846,34 @@ class PluginManager:
         if inputs is None and isinstance(generate.schedule, Interval):
             # Without inputs there is no dirty Source work; request each listed Scope when due.
             plugin.tasks.append(
-                asyncio.create_task(self._tick(manifest, generate.schedule.seconds), name=f"plugin-{plugin.name}")
+                asyncio.create_task(
+                    self._tick(manifest, generate.schedule.seconds, generate.scopes or ()), name=f"plugin-{plugin.name}"
+                )
             )
+
+    async def _bind_application(self, plugin: _Plugin, manifest: PluginManifest) -> None:
+        declared = manifest.application
+        if not self.dispatch or declared is None or declared.schedule is None:
+            return
+        if self.application_core is None:
+            raise ValueError("scheduled application plugins require a Core adapter")  # noqa: TRY003
+        self.security_builder()
+        supervisor = await self._ensure_supervisor()
+        await supervisor.replace_binding(
+            manifest.binding_name,
+            ArtifactProcessingBinding(
+                binding_name=manifest.binding_name,
+                artifact_family=f"application-{manifest.name}",
+                launcher=_VersionLauncher(self, plugin.name),
+                max_workers=1,
+                worker_timeout_seconds=declared.timeout_seconds,
+            ),
+        )
+        plugin.tasks.append(
+            asyncio.create_task(
+                self._tick(manifest, declared.schedule.seconds, (APPLICATION_JOB_SCOPE,)), name=f"plugin-{plugin.name}"
+            )
+        )
 
     async def _bind_collection(self, plugin: _Plugin, manifest: PluginManifest) -> None:
         """The Server's own runner collects this plugin's targets in Supervisor Workers."""
@@ -926,15 +973,13 @@ class PluginManager:
             async with self.database.transaction() as connection:
                 await repository.register(connection, definition)
 
-    async def _tick(self, manifest: PluginManifest, seconds: float) -> None:
-        artifact, source = manifest.artifact, manifest.source
-        scopes = artifact.scopes if artifact is not None else source.scopes if source is not None else None
+    async def _tick(self, manifest: PluginManifest, seconds: float, scopes: tuple[str, ...]) -> None:
         intents = ArtifactProcessingIntentRepository()
         while True:
             await asyncio.sleep(seconds)
             try:
                 async with self.database.transaction() as connection:
-                    for scope_id in scopes or ():
+                    for scope_id in scopes:
                         await intents.request(connection, scope_id, manifest.binding_name)
                 if self.supervisor is not None:
                     self.supervisor.wake(manifest.binding_name)
@@ -963,7 +1008,7 @@ class PluginManager:
         """Per-Scope progress, read from the shared intent and cursor tables by any Server role."""
 
         manifest = self._plugin(name).manifest
-        if manifest is None:
+        if manifest is None or manifest.application is not None:
             return PluginScopePage(items=[], next_cursor=None)
         intents = ARTIFACT_PROCESSING_INTENTS_TABLE
         statement = (

@@ -18,13 +18,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, func, insert, or_, select, update
+from sqlalchemy import Text, and_, cast, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from powercontext.artifacts import ArtifactRef
 from powercontext.builtin.dream.bindings import binding_for_request
 from powercontext.builtin.dream.models import (
     CreateDreamRunRequest,
     DreamError,
+    DreamOperation,
     DreamRecord,
     DreamRun,
     DreamRunPage,
@@ -175,6 +177,48 @@ class DreamRepository:
         if len(rows) > request.limit and runs:
             cursor = f"{ticks(runs[-1].accepted_at)}:{runs[-1].run_id}"
         return DreamRunPage(runs=runs, next_cursor=cursor)
+
+    async def latest_for_artifact(
+        self,
+        connection: AsyncConnection,
+        scope_id: str,
+        operation: DreamOperation,
+        artifact: ArtifactRef,
+        *,
+        target_only: bool,
+    ) -> DreamRun | None:
+        # The admitted request contains exact inputs even while the run is queued.
+        payload = cast(RUNS.c.payload, Text)
+        path = "$.run.target" if target_only else "$.request.artifacts"
+        if connection.dialect.name == "mysql":
+            match = func.json_contains(payload, artifact.model_dump_json(), path) == 1
+        elif target_only:
+            match = and_(
+                *(
+                    func.json_extract(payload, f"{path}.{field}") == value
+                    for field, value in artifact.model_dump().items()
+                )
+            )
+        else:
+            inputs = func.json_each(payload, path).table_valued("value")
+            match = (
+                select(1)
+                .select_from(inputs)
+                .where(
+                    *(
+                        func.json_extract(inputs.c.value, f"$.{field}") == value
+                        for field, value in artifact.model_dump().items()
+                    )
+                )
+                .exists()
+            )
+        row = await connection.scalar(
+            select(RUNS.c.payload)
+            .where(RUNS.c.scope_id == scope_id, RUNS.c.operation == operation, match)
+            .order_by(RUNS.c.accepted_at.desc(), RUNS.c.run_id.desc())
+            .limit(1)
+        )
+        return None if row is None else _decode(row).run
 
     async def pending_count(self, connection: AsyncConnection, scope_id: str) -> int:
         value = await connection.scalar(

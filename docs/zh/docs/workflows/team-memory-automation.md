@@ -5,71 +5,74 @@ description: 将 Experience 投递到共享 Scope，并提交 Dream 提案供审
 
 # 自动维护团队和项目记忆
 
-每个团队或项目使用一个普通 Scope。自动化进程与 Server 独立运行，通过公开的 Client API 操作。为运行身份授予各项操作所需权限。发布需要来源读权来发现制品、相应 Experience 的 `artifact.share` 和目标的 `scope.admin`。Dream 受理沿用常规请求的权限要求，修订已有制品时还需要目标写权。API token 通过运行进程的环境提供。
+每个团队或项目使用一个普通 Scope。安装团队记忆插件后，Server 的全局 Supervisor 会调度自动化任务。
+在强制授权模式下，任务沿用 `POWERCONTEXT_SERVER_ACCESS_BACKGROUND_PRINCIPAL_ID` 指定的现有后台身份。
+为该身份授予来源 Scope 的读权、对应 Experience 的 `artifact.share` 和目标 Scope 的 `scope.admin`。
+Dream 沿用常规权限检查，修订已有制品时还需要目标写权。
 
 ## 安装工作台
 
 将仓库的 `plugins/team-memory` 目录部署到 Server 的插件目录下。将 `POWERCONTEXT_SERVER_PLUGINS_DIR` 指向其父目录，
-设置 `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=true` 显示工作台。将 `POWERCONTEXT_TEAM_MEMORY_CONFIG` 指向执行器使用的
-同一份 JSON 文件的绝对路径。默认使用 PowerContext 数据目录中的 `team-memory.json`。
+设置 `POWERCONTEXT_SERVER_DASHBOARD_ENABLED=true` 显示工作台。
 
 从 **插件 → 团队与项目记忆** 打开 `/dashboard/plugins/team-memory`。制品版本、Dream 提示词和审核操作沿用当前调用者的权限。
 插件 API 位于 `/v1/plugins/team-memory/api/`，路由定义可从 `/v1/plugins/team-memory/openapi.json` 查看。
 
+## 创建空间和管理成员
+
+通过 **新建团队或项目** 创建共享 Scope。团队与项目各自独立。创建需要 `server.admin`。启用强制授权时，创建者凭读授权在
+选择器中看到新空间。若要登记已有 Scope，在看板顶部选中该空间，进入 **我的投递**，选择 **将此空间登记为团队或项目**。
+登记需要 `server.admin` 以及所选空间的管理权限。
+
+在可读且可管理的团队或项目中，可以通过 **设置 → 空间资料** 修改名称和简介。
+
+在共享空间打开 **成员**，搜索并选择现有用户，再选择角色授予权限。成员名单和角色保存在 Core Access。
+当前 Dashboard 的内置身份映射支持搜索用户。组需要登录系统提供可搜索的组目录，并由 Access Provider 支持组授权。
+成员页要求启用强制授权，并且调用者拥有所选空间的管理权限。
+
+服务端管理员可以在插件中选择 **新建个人空间**，从身份目录搜索并选择用户，填写空间名称和简介，创建普通 Scope 并授予访问权限。
+若要为已有 Scope 授权，在看板顶部选中该 Scope，再打开 **我的投递 → 授权当前看板空间** 并搜索用户。团队、项目和普通 Scope
+各自判权。成员加入共享空间后可以直接使用它。
+
 ## 配置投递和 Dream
 
-创建一份操作者和自动化进程都能访问的 JSON 文件。用实际 Scope 和 Artifact ID 替换示例值。省略的操作保持关闭。
+1. 在插件中打开 **我的投递**，或在共享空间选择 **向此空间投递**。选定已获管理权的来源和可读的目标后，提交一次即可开启。
+   每条路线记录授权人、来源和目标，可以分别停用或移除。点击 **查看我的经验与技能** 打开主看板中的个人来源。
+   同一项目有多个个人来源、或尚未配置路线且有多个可管理的个人来源时，先选空间再打开。
+   插件只复制开启后保存且具有来源空间出处的新 Experience 版本。后台通过 Core Access 复核授权人对来源制品的分享权和
+   对目标 Scope 的读权。只有登录请求才提供的组声明无法用于后台检查。权限不足时路线暂停，已送达的副本留在目标；
+   首次送达前，**最近一次** 会提示保存符合条件的新版本，并说明后台按调度检查和复制。送达后显示最近送达时间。
+   仍开启的路线在权限恢复后从检查点继续，手动停用再启用则开启新的投递窗口。
+   未编辑的副本不会继续转发。
+2. 如果你管理目标空间，切换到该空间，在 **自动 Dream 提案** 下启用 **派生技能**。空间管理员也可以配置 Dream 提示词。
+   开关启用期间投递到该空间的新 Experience 副本可以
+   生成待审技能。此前已投递的 Experience 可以手动发起 Dream。
+3. 打开 **经验** 或 **技能** 查看已有记录。可以用一条经验派生技能。要整理已有经验或修订已有技能，打开记录，
+   从同一空间选择一条支持经验。工作台将所选版本提交给 Core Dream。在 **审核** 中按经验或技能筛选，查看生成的提案。
+   经验详情的 **Dream 进度** 展示当前版本最近一次派生和整理任务。排队与处理中的状态会自动更新，也可以手动刷新。
+   有提案时可从对应任务打开提案，具有审核权限的用户可以直接前往审核。
 
-```json
-{
-  "publications": [
-    {
-      "source_scope_id": "personal-scope",
-      "target_scope_id": "project-scope",
-      "enabled": false,
-      "derive_from_experience_ids": ["reviewed-source-experience"]
-    }
-  ],
-  "dreams": [
-    {
-      "scope_id": "project-scope",
-      "derive_skill": true,
-      "derive_experience_ids": [],
-      "refine_experience": true,
-      "refinements": [
-        {
-          "target": {"family": "experience", "artifact_id": "project-experience", "revision": 2},
-          "sources": [{"source_type": "content", "source_id": "follow-up-outcome"}]
-        }
-      ],
-      "revise_skill": true,
-      "skill_revisions": [
-        {
-          "target": {"family": "skill", "artifact_id": "project-skill", "revision": 3},
-          "sources": [{"source_type": "skill-usage", "source_id": "observed-skill-usage"}]
-        }
-      ]
-    }
-  ]
-}
-```
+插件的空间选择器展示当前身份可读的团队和项目。投递设置由开启路线的用户管理。
+Task Outcome 继续进入 Server 的 Experience 孵化流程。Dream 使用操作对应的目标空间提示词。
 
-- 在团队记忆 Dashboard 开启已配置的投递规则，或在文件中一起设置 `enabled` 和 `enabled_at`。时间值使用包含明确时区的 ISO 8601 格式。每条规则只投递开启后提交且具有本 Scope 出处的确切 Experience 版本。未编辑的发布副本不含本 Scope 出处，因而不会自动转发。投递任务读取来源 Scope 当前可见的 Experience 列表与版本历史。Server 与运行进程需要时钟同步。重新开启时开始新的投递窗口。关闭规则会停止新尝试，已经发给 Server 的请求仍可完成。
-- `derive_from_experience_ids` 选择哪些来源 Experience 可以从确切副本发起 Skill 派生。投递成功后，运行进程记录副本的引用。在目标 Scope 开启 `derive_skill` 后才能提交这些任务。可另外用 `derive_experience_ids` 选择该 Scope 中已有的 Experience，运行进程一次提交所选制品的当前确切版本。
-- `refinements` 提供同一 Scope 内的确切目标和支持 Source。`skill_revisions` 使用确切 Skill 目标及现有 usage API 返回的 `skill-usage` Source 引用。采集集成获得值得审核的反馈时，可将确切引用加入配置。支持包含 `name` 的 Source 回执引用和包含 `source_type` 的 Dream Source 引用。公开的 Source 列表不提供 Skill usage，运行进程不会自行发现这些记录。
-- 普通 Task Outcome Source 继续由 Server 现有的 Experience 孵化流程处理。每个 Dream 使用对应操作的 Scope 提示词，最多生成一个待审候选，进入现有审核流程。
+## 数据存储
+
+Dashboard 和 Worker 共用插件宿主提供的 Plugin Storage。SQLite 使用插件专属数据库文件，OceanBase 和 seekdb 使用插件数据库。
+插件通过明确的表列保存设置和进度。
+
+| 表 | 主键或标识 | 内容 |
+| --- | --- | --- |
+| `shared_spaces` | `scope_id` | 团队或项目的登记类型 |
+| `space_registrations` | `request_key` | 空间创建的幂等请求和结果 |
+| `delivery_routes` | `principal, route_id` | 来源、目标、开关、启用时间、最近送达和来源权限暂停标记 |
+| `dream_settings` | `scope_id` | 是否自动派生技能 |
+| `checkpoints` | `stream, subject` | 路线处理到的经验版本和已完成的 Dream 请求 |
+| `pending_derivations` | `sequence` | 待提交 Dream 的目标 Scope、经验 ID 和版本 |
+
+用户或组由部署的登录系统提供。成员授权记录留在 Core Access 的 `pc_access_relationships`。
 
 ## 启动自动化
 
-使用已安装 `powercontext[builtin,client]` 的环境。为运行身份设置 `POWERCONTEXT_CLIENT_SERVER_URL` 和 `POWERCONTEXT_CLIENT_API_TOKEN`。将进度数据库保存在持久存储中，重启时使用同一路径。
-
-要从 Dashboard 修改配置，请让 Server 进程拥有配置文件及其目录的写权限。在 POSIX 上，执行器可以通过共享群组读取该文件。Dashboard 保存时保留文件所有者、群组和权限模式。
-
-启用 Dashboard 后，集成如需更新同一份 JSON，先解析配置文件的真实路径，再通过 `filelock.FileLock` 持有同目录的
-`<filename>.lock`，直到完成读取、修改和原子替换。这样可以保留同时写入的证据回执及配置变更。
-
-```sh
-python -m powercontext.team_memory --config /path/to/team-memory.json --state /path/to/progress.sqlite
-```
-
-如果由外部调度器触发，使用 `--once`。每次新发布或提交 Dream 前，运行进程都会重新读取设置。响应丢失后，Server 可以按稳定的请求键重放已经受理的操作。进度数据库保存引用和检查点。配置和进度使用不同路径，每个 Server 单独使用一个进度数据库。
+插件加载后每分钟请求一次处理。分离部署时，在 `background` 角色安装插件来运行自动化，在 `api` 角色安装插件来提供工作台。
+两个角色共用同一套 Plugin Storage。全局 Supervisor 调度 Worker。
+Server 检测到插件移除后停止发起新一轮处理，Core 已受理的发布或 Dream 仍可完成。

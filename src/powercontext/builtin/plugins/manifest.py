@@ -84,6 +84,10 @@ class PluginManifest(BaseModel):
     def source(self) -> SourcePluginSpec | None:
         return self.spec if isinstance(self.spec, SourcePluginSpec) else None
 
+    @property
+    def application(self) -> ApplicationPluginSpec | None:
+        return self.spec if isinstance(self.spec, ApplicationPluginSpec) else None
+
 
 def mcp_tool_name(plugin: str, handler: str) -> str:
     # Plugin names have no underscores, so the first double underscore always ends the plugin name.
@@ -170,6 +174,10 @@ def load_plugin(
     for function in (declaration.setup, declaration.upgrade):
         if function is not None and not inspect.iscoroutinefunction(function):
             raise PluginConfigError("setup and upgrade must be async functions")  # noqa: TRY003
+    if isinstance(declaration, ApplicationPlugin):
+        callback = declaration.run or declaration.run_with_context
+        if callback is not None and not inspect.iscoroutinefunction(callback):
+            raise PluginConfigError("the scheduled callback must be an async function")  # noqa: TRY003
     try:
         manifest_spec = _SPEC_ADAPTER.validate_python(declaration.model_dump(mode="json"))
     except ValidationError as error:

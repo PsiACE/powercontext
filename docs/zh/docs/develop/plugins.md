@@ -311,10 +311,15 @@ plugin = ArtifactPlugin(
 
 ## 提供接口
 
-`ApplicationPlugin` 声明业务路由和可选的 Dashboard 页面，适用于复用现有 Core 数据的应用。它不注册 Artifact family、
-Source 定义或处理绑定。绑定 Scope 的应用路由可以返回 `CoreCall`，执行一项受支持的内置操作。Server 按路由参数绑定 Scope，
+`ApplicationPlugin` 声明业务路由和可选的 Dashboard 页面，适用于复用现有 Core 数据的应用。可以调度后台任务，无需注册
+Artifact family 或 Source 类型。绑定 Scope 的应用路由可以返回 `CoreCall`，执行一项受支持的内置操作。Server 按路由参数绑定 Scope，
 并沿用当前调用者的权限和版本检查。`ctx.scopes.get(scope_id)` 按 `scope.read` 读取已有 Scope。应用路由可用
 `ctx.require("scope.admin", scope_id)` 检查设置变更权限。
+
+后台任务声明 `schedule=Interval(seconds=...)` 和一个异步回调，可选 `run(client)` 或 `run_with_context(client, ctx)`。
+后者可访问与 setup 和 upgrade 相同的 `ctx.storage` 命名空间。全局 Supervisor 在 `all` 或 `background` 角色中
+为每个插件串行执行。回调接收的客户端支持列出 Artifact 最新版及其版本历史、读取 Artifact 最新版、复制发布和提交 Dream，
+沿用 Server 现有后台身份及资源权限。回调应将进度保存在插件版本目录之外，并为写入提供稳定的幂等键。
 
 插件可以声明自己的 HTTP 路由，处理函数是插件对象上的 async 方法：
 
@@ -363,7 +368,9 @@ plugin = ArtifactPlugin(
 - 接口中的写入不会自动记录"谁做了什么"。需要这类出处时，像上面的例子一样把操作作为 Source 提交，由 `generate` 写入新版本并
   引用它。
 - 需要创建 Scope 时用 `ctx.scopes.create(title=..., summary=..., idempotency_key=...)`，要求调用者具备 `server.admin`。
-  `ctx.scopes.list()` 返回本插件创建、且调用者可读的 Scope。`ctx.scopes.update(scope_id, expected_version=..., title=...,
+  传入 `grant_creator_read=True` 可通过 Access 为创建者授予 `scope.viewer`，授权使用稳定的请求键。
+  `ctx.scopes.list()` 返回本插件创建、且调用者可读的 Scope。`ctx.scopes.readable(scope_ids)` 按调用者的读权限批量检查已知 ID。
+  `ctx.scopes.update(scope_id, expected_version=..., title=...,
   summary=...)` 修改本插件创建的 Scope，同样要求 `server.admin`；Scope 不存在时接口返回 404，不是本插件创建的返回 403。
 - `request.body` 按 `body` 声明是校验后的 `request_model` 实例、`bytes` 或 `None`；`request.path_params`、`request.query`、
   `request.caller` 分别是路径参数、查询参数和调用者。
@@ -451,6 +458,7 @@ plugin = ArtifactPlugin(..., pages=PluginPages(directory="ui", entry="index.html
   `/v1/scopes/{scope_id}/artifacts/{family}` 之后：空字符串是列表（`GET`）或新建（`POST`），`/{artifact_id}` 是读取或编辑，
   `/{artifact_id}/forget` 是遗忘，依此类推。`options` 另有 `scopeId`（默认是页面当前的 Scope）和 `ifMatch`；返回值另有
   `etag` 和 `location`。权限、版本校验和出处记录与直接调用通用接口相同，页面不能指定其他 family。
+- `client.openMethods(scopeId)` 跳转到指定 Scope 的已保存经验和技能。Dashboard 沿用当前登录态导航，并按常规规则检查 Scope 读权。
 - 页面要做成单页应用：页面跳转后 Dashboard 会停止转发，提示用户重新打开。沙箱中不能使用 `alert`、`confirm` 等浏览器对话框。
 - 只提供静态文件（HTML、JavaScript、CSS、图片、字体），单个文件不超过 5 MiB；脚本只能来自插件自己的目录和
   `/dashboard/plugins/_client.js`。

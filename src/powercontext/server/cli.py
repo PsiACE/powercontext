@@ -47,6 +47,7 @@ from powercontext.builtin.persistence.processing_migration import (
     plan_processing_migration,
     verify_processing_migration,
 )
+from powercontext.builtin.persistence.records import RelationalRecordService
 from powercontext.builtin.persistence.seekdb import (
     LegacySeekDBDatabaseError,
     SeekDBConfig,
@@ -60,6 +61,7 @@ from powercontext.builtin.runtime.composition import _embedding_models, open_bui
 from powercontext.builtin.runtime.config import BuiltinConfig
 from powercontext.builtin.runtime.processing_registry import canonical_processing_manifest
 from powercontext.env_file import environment_context
+from powercontext.paths import powercontext_data_dir
 from powercontext.server import database_migration
 from powercontext.server.app import access_readiness_checks
 from powercontext.server.background_metrics import serve_background_metrics
@@ -69,7 +71,12 @@ from powercontext.server.configuration import (
     server_settings_context,
 )
 from powercontext.server.database_migration import app as database_migration_app
-from powercontext.server.factory import _ServerReadinessProbe, create_background_metrics_app, create_server_app
+from powercontext.server.factory import (
+    _ServerReadinessProbe,
+    create_background_metrics_app,
+    create_plugin_application_core,
+    create_server_app,
+)
 from powercontext.server.identity import open_server_identity_repository
 from powercontext.server.inference_notice import write_inference_capability_notice
 from powercontext.server.logging import configure_server_logging, shutdown_server_logging, worker_logging
@@ -80,7 +87,8 @@ from powercontext.server.ownership import (
     ownership_report,
     plan_ownership_migration,
 )
-from powercontext.server.processing_security import build_worker_security
+from powercontext.server.plugins import PluginManager
+from powercontext.server.processing_security import build_host_security, build_worker_security
 from powercontext.server.settings import (
     MissingAuthenticationProviderError,
     MissingBearerTokenError,
@@ -1050,6 +1058,34 @@ async def _run_background_async(settings: ServerSettings, tracing: Any) -> None:
                     ).wrap,
                 )
             )
+            if settings.plugins_dir is not None and config.runtime.artifact_processing_supervisor_mode == "global":
+                records = runtime._records()
+                if not isinstance(records, RelationalRecordService):
+                    raise TypeError("Plugins require relational record storage")  # noqa: TRY003
+
+                def bind_supervisor(supervisors) -> None:
+                    runtime.artifact_processing_supervisor = supervisors
+
+                await resources.enter_async_context(
+                    PluginManager(
+                        records.database,
+                        config.database,
+                        runtime.artifact_processing_supervisor,
+                        lambda: worker_security,
+                        on_supervisor=bind_supervisor,
+                        plugins_dir=settings.plugins_dir,
+                        register_merge=None if runtime.artifact_merge is None else runtime.artifact_merge.register,
+                        archive=runtime.archive,
+                        unregister_merge=None if runtime.artifact_merge is None else runtime.artifact_merge.unregister,
+                        inference_config=config.inference,
+                        storage_root=powercontext_data_dir() / "plugins",
+                        snapshot_root=powercontext_data_dir() / "plugin-versions",
+                        rescan_seconds=settings.plugins_rescan_seconds,
+                        host_security_builder=lambda: build_host_security(settings, access),
+                        serve_requests=False,
+                        application_core=create_plugin_application_core(runtime, access, settings.access.mode),
+                    )
+                )
             if metrics is None or stopped.is_set():
                 await stopped.wait()
             else:

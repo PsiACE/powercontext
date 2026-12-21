@@ -148,13 +148,24 @@ class ScopeApplication:
                 return await self._repository.with_external_reference(connection, external_reference)
             return await self._repository.list(connection)
 
-    async def navigation(self, scope_ids):
+    async def matching_scope_titles(self, scope_ids: set[str], query: str) -> set[str]:
+        if not scope_ids:
+            return set()
+        async with self._database.transaction() as connection:
+            rows = await self._repository.navigation(connection, tuple(scope_ids), title_query=query)
+        return {row["scope_id"] for row in rows}
+
+    async def navigation(self, scope_ids, *, readable: set[str] | None = None):
         """Resolve ancestor names without discovering unrelated Scopes or their contents."""
         items = {}
-        pending = set(scope_ids)
+        pending = set(scope_ids) if readable is None else readable.intersection(scope_ids)
         async with self._database.transaction(consistent_snapshot=True) as connection:
             while pending:
                 rows = await self._repository.navigation(connection, tuple(pending))
+                if readable is not None:
+                    for row in rows:
+                        if row["parent_scope_id"] not in readable:
+                            row["parent_scope_id"] = None
                 items.update((row["scope_id"], row) for row in rows)
                 missing = pending - items.keys()
                 pending = (

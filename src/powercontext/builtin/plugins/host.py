@@ -26,9 +26,9 @@ import contextvars
 import logging
 from contextlib import AsyncExitStack
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
@@ -601,9 +601,13 @@ class _Host:
         )
         result = await getattr(self.plugin, route.handler)(api_request)
         if isinstance(result, CoreCall):
-            if isinstance(self.manifest.spec, ApplicationPluginSpec) and scope_id is not None and not route.mcp:
+            if (
+                isinstance(self.manifest.spec, ApplicationPluginSpec)
+                and not route.mcp
+                and (scope_id is not None or result.operation in {"scope_list", "server_user_search"})
+            ):
                 return HostResponse(request.id, "ok", result=("core", result.model_dump(mode="json")))
-            raise PluginContractError("Core operations need a scoped application route")  # noqa: TRY003
+            raise PluginContractError("Core operation is not supported on this application route")  # noqa: TRY003
         if result is None:
             return HostResponse(request.id, "ok", result=("none", None))
         if isinstance(result, BinaryResponse):
@@ -669,6 +673,23 @@ class _Host:
             context=call.request.audit,
         )
         return {scope_id for scope_id, decision in zip(scope_ids, decisions, strict=True) if decision.allowed}
+
+    async def user_can_read_scope(self, user_id: str, scope_id: str) -> bool:
+        from powercontext.builtin.authz import AccessAction, PrincipalRef, ResourceRef
+
+        self._no_caller()
+        call = _CURRENT.get()
+        subject = PrincipalRef("user", user_id)
+        if self.access is None or call.request.caller != subject:
+            return False
+        return (
+            await self.access.check(
+                subject,
+                AccessAction.SCOPE_READ,
+                ResourceRef.scope(scope_id),
+                context=replace(call.request.audit, subject_groups=()),
+            )
+        ).allowed
 
     def reads(self, scope_id: str) -> Any:
         if self.upgrading:
@@ -780,7 +801,45 @@ class _Scopes:
         except ScopeNotFoundError:
             return None
 
-    async def create(self, *, title: str, summary: str, idempotency_key: str) -> PluginScope:
+    @property
+    def user_grants_available(self) -> bool:
+        access = self._host.access
+        return (
+            access is not None
+            and access.relationships is not None
+            and access.provider_capabilities.relationship_management
+            and _CURRENT.get().request.caller is not None
+        )
+
+    async def grant_user(
+        self, scope_id: str, user_id: str, /, *, role: Literal["scope.contributor", "scope.admin"], idempotency_key: str
+    ) -> None:
+        from powercontext.builtin.authz import AccessAction, AccessRole, CreateBinding, PrincipalRef, ResourceRef
+
+        host = self._host
+        await host.require("scope.admin", scope_id)
+        await self._application().get(scope_id)
+        call = _CURRENT.get()
+        if host.access is None or call.request.caller is None:
+            raise AccessDenied("Scope grants require Core Access")  # noqa: TRY003
+        subject = PrincipalRef("user", user_id)
+        resource = ResourceRef.scope(scope_id)
+        action = {"scope.contributor": AccessAction.SCOPE_CONTRIBUTE, "scope.admin": AccessAction.SCOPE_ADMIN}[role]
+        decision = await host.access.check(
+            subject, action, resource, context=replace(call.request.audit, actor=call.request.caller, subject_groups=())
+        )
+        if not decision.allowed:
+            await host.access.create_binding(
+                call.request.caller,
+                CreateBinding(
+                    subject=subject, resource=resource, role=AccessRole(role), idempotency_key=idempotency_key
+                ),
+                context=call.request.audit,
+            )
+
+    async def create(
+        self, *, title: str, summary: str, idempotency_key: str, grant_creator_read: bool = False
+    ) -> PluginScope:
         from powercontext.builtin.scope.models import ScopeDraft, ScopeExternalReference
 
         host = self._host
@@ -795,7 +854,21 @@ class _Scopes:
         )
         call = _CURRENT.get()
         if host.access is not None and call.request.caller is not None:
-            await host.access.bootstrap_static_scope(call.request.caller, created.scope_id, context=call.request.audit)
+            caller = call.request.caller
+            await host.access.bootstrap_static_scope(caller, created.scope_id, context=call.request.audit)
+            if grant_creator_read and not host.access.uses_static_preset(caller):
+                from powercontext.builtin.authz import AccessRole, CreateBinding, ResourceRef
+
+                await host.access.create_binding(
+                    caller,
+                    CreateBinding(
+                        subject=caller,
+                        resource=ResourceRef.scope(created.scope_id),
+                        role=AccessRole.SCOPE_VIEWER,
+                        idempotency_key=f"plugin-scope-creator-read:{created.scope_id}",
+                    ),
+                    context=call.request.audit,
+                )
         return self._scope(created)
 
     async def update(self, scope_id: str, /, *, expected_version: int, title: str, summary: str) -> PluginScope:
@@ -831,3 +904,9 @@ class _Scopes:
         )
         readable = await self._host.readable(tuple(descriptor.scope_id for descriptor in owned))
         return tuple(self._scope(descriptor) for descriptor in owned if descriptor.scope_id in readable)
+
+    async def readable(self, scope_ids: tuple[str, ...], /) -> set[str]:
+        if not scope_ids:
+            return set()
+        scopes = await self._application().list(scope_ids=scope_ids)
+        return await self._host.readable(tuple(scope.scope_id for scope in scopes))

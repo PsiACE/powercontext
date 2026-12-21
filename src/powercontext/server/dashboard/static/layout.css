@@ -51,6 +51,7 @@ limitations under the License.
 .supporting-details[open] > summary { margin-bottom: 1rem; }
 .record-list { border-top: 1px solid var(--tblr-border-color); }
 .record-row { display: block; padding: 1.125rem .25rem; border-bottom: 1px solid var(--tblr-border-color); color: inherit; text-decoration: none; }
+button.record-row { width: 100%; text-align: start; background: transparent; border: 0; border-bottom: 1px solid var(--tblr-border-color); }
 .record-row:hover { background: var(--tblr-bg-surface-secondary); color: inherit; }
 .record-row-title { font-size: 1rem; line-height: 1.5; font-weight: 500; margin-bottom: .35rem; overflow-wrap: anywhere; }
 .record-row-description { color: var(--tblr-secondary-color); line-height: 1.65; margin-bottom: 0; }

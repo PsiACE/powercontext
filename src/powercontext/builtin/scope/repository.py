@@ -104,15 +104,14 @@ class ScopeRepository:
             return ()
         return await self._load(connection, _scopes_by_id_query(), {"scope_ids": scope_ids})
 
-    async def navigation(self, connection, scope_ids):
+    async def navigation(self, connection, scope_ids, *, title_query: str | None = None):
         """Read only the names and parent links needed for Scope navigation."""
-        rows = (
-            await connection.execute(
-                select(SCOPES_TABLE.c.scope_id, SCOPES_TABLE.c.title, SCOPES_TABLE.c.parent_scope_id).where(
-                    SCOPES_TABLE.c.scope_id.in_(scope_ids)
-                )
-            )
-        ).mappings()
+        statement = select(SCOPES_TABLE.c.scope_id, SCOPES_TABLE.c.title, SCOPES_TABLE.c.parent_scope_id).where(
+            SCOPES_TABLE.c.scope_id.in_(scope_ids)
+        )
+        if title_query is not None:
+            statement = statement.where(literal_contains(SCOPES_TABLE.c.title, title_query, connection.dialect.name))
+        rows = (await connection.execute(statement)).mappings()
         return tuple(dict(row) for row in rows)
 
     async def list(self, connection: AsyncConnection, /) -> tuple[ScopeDescriptor, ...]:

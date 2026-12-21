@@ -19,19 +19,22 @@ limitations under the License.
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Team and project memory</title>
+  <link rel="stylesheet" href="/dashboard/static/vendor/tabler.min.css">
+  <link rel="stylesheet" href="/dashboard/static/layout.css">
   <link rel="stylesheet" href="app.css">
   <script defer src="/dashboard/plugins/_client.js"></script>
   <script defer src="labels.js"></script>
   <script defer src="app.js"></script>
 </head>
-<body>
-  <main>
-    <header>
-      <label id="space-label" for="space"></label>
-      <select id="space"></select>
+<body class="bg-surface">
+  <main class="container-xl py-3">
+    <nav class="nav nav-tabs mb-3" id="sections"></nav>
+    <header class="d-flex align-items-center flex-wrap gap-2 mb-3" id="workspace-picker">
+      <label class="form-label mb-0" id="space-label" for="space"></label>
+      <select class="form-select workspace-scope" id="space"></select>
     </header>
-    <nav id="tabs" aria-labelledby="space-label"></nav>
-    <p id="activity" role="status"></p>
+    <nav class="nav nav-tabs mb-4" id="tabs" aria-labelledby="space-label" hidden></nav>
+    <p class="alert" id="activity" role="status" hidden></p>
     <div id="workspace"></div>
   </main>
 </body>

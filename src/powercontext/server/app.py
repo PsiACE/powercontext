@@ -957,7 +957,7 @@ from powercontext.server.context import (
     current_authentication,
     current_principal,
     current_request_id,
-    is_internal_bridge,
+    request_transport,
 )
 from powercontext.server.dream_access import DreamAccess
 from powercontext.server.dream_compatibility import (
@@ -3870,9 +3870,10 @@ async def call_plugin_api(name: str, path: str, http_request: Request) -> Respon
         from powercontext.plugins import ApplicationPluginSpec, CoreCall
         from powercontext.server.plugin_core import call_core
 
-        if not isinstance(manifest.spec, ApplicationPluginSpec) or route.scope_param is None or route.mcp:
-            raise PluginCallError(500, "plugin_error", "A Core operation requires a scoped application route.")
-        return await call_core(http_request, matched.groupdict()[route.scope_param], CoreCall.model_validate(result[1]))
+        if not isinstance(manifest.spec, ApplicationPluginSpec) or route.mcp:
+            raise PluginCallError(500, "plugin_error", "A Core operation requires an application HTTP route.")
+        scope = None if route.scope_param is None else matched.groupdict()[route.scope_param]
+        return await call_core(http_request, scope, CoreCall.model_validate(result[1]))
     if kind == "none":
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     if kind == "binary":
@@ -6142,7 +6143,7 @@ def _require_principal() -> PrincipalRef:
 def _access_audit_context(operation: str) -> AccessAuditContext:
     authentication = current_authentication()
     return AccessAuditContext(
-        transport="mcp" if is_internal_bridge() else "http",
+        transport=request_transport(),
         operation=operation,
         request_id=current_request_id(),
         actor=None if authentication is None else authentication.actor,
