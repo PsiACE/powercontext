@@ -1,0 +1,84 @@
+/* The component role sets size. Tone, emphasis and icon presence never resize it. */
+:root {
+  --pc-type-page: 1.5rem;
+  --pc-page-leading: 2rem;
+  --pc-type-dialog: 1.125rem;
+  --pc-type-section: 1rem;
+  --pc-type-body: .875rem;
+  --pc-type-meta: .8125rem;
+  --pc-type-reading: 1rem;
+  --pc-control-height: 2.25rem;
+  --pc-tool-height: 2rem;
+  --pc-tool-size: var(--pc-type-meta);
+  --pc-action-inset: .75rem;
+  --pc-action-gap: .5rem;
+  --pc-footer-height: var(--pc-control-height);
+}
+@media (max-width: 760px), (pointer: coarse) {
+  :root {
+    --pc-control-height: 2.5rem;
+    --pc-tool-height: var(--pc-control-height);
+    --pc-tool-size: var(--pc-type-body);
+    --pc-action-inset: .625rem;
+    --pc-footer-height: 2.75rem;
+  }
+}
+@media (max-width: 760px) {
+  :root { --pc-type-page: 1.375rem; --pc-page-leading: 1.875rem }
+}
+body { font-family: var(--tblr-font-sans-serif,system-ui); font-size: var(--pc-type-body) }
+#workspace .page-header .page-title, #app .page-center h1,
+#workspace .reading-grid .document-body h1 {
+  font-size: var(--pc-type-page); line-height: var(--pc-page-leading); font-weight: 650;
+}
+#overlay .modal-title { font-size: var(--pc-type-dialog); line-height: 1.625rem; font-weight: 600 }
+#workspace :is(.section-heading h2,.title-row h2,.card-title,.target-title h2,.grant-line h3,.rule-box h3,.document-body h3,.star-block .scope-hub summary,.desk-task h3),
+#overlay :is(.peek h2,.section-heading h2) {
+  font-size: var(--pc-type-section); line-height: 1.5rem; font-weight: 600;
+}
+#workspace .document-body, #overlay .peek p { font-size: var(--pc-type-reading); line-height: 1.85 }
+:is(#workspace,#overlay) .item>.flex-fill>strong,
+:is(#workspace,#overlay) .form-label { font-size: var(--pc-type-body); line-height: 1.25rem; font-weight: 500 }
+:is(#workspace,#overlay) .item>.flex-fill>.text-secondary,
+#workspace :is(.piece small,.piece time,.note-meta,.page-header .text-secondary,.recipient-row small,.source-detail>span,.share-kind>span) {
+  font-size: var(--pc-type-meta); line-height: 1.25rem;
+}
+:is(#workspace,#overlay,#app) .btn.pc-action {
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: var(--pc-button-size,var(--pc-type-body));
+  line-height: 1.25rem;
+  font-weight: 500;
+  min-height: var(--pc-button-height,var(--pc-control-height));
+  height: auto;
+  border-radius: .5rem;
+  padding: .25rem var(--pc-button-inset,var(--pc-action-inset));
+  gap: .375rem;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+:is(#workspace,#overlay,#app) .btn.pc-action.btn-icon {
+  width: var(--pc-control-height); min-width: var(--pc-control-height); padding: 0;
+}
+:is(#workspace,#overlay,#app) .btn.pc-action .pc-icon { flex: none; width: 1rem; height: 1rem; margin: 0 }
+.pc-action.pc-tool { --pc-button-size: var(--pc-tool-size); --pc-button-height: var(--pc-tool-height); --pc-button-inset: .625rem }
+#overlay .modal-footer, #app .page-center form, #app .page-center .card-body { --pc-button-height: var(--pc-footer-height) }
+#overlay .modal-footer .btn-link { min-height: var(--pc-footer-height); font-size: var(--pc-type-body) }
+#overlay .modal-footer,.action-row { gap: var(--pc-action-gap) }
+#workspace[data-page=records] .item { align-items: center; gap: .75rem }
+#workspace[data-page=records] .item>.flex-fill { flex-basis: 10rem !important }
+#workspace[data-page=records] .item .action-row { justify-content: flex-end; margin-left: auto }
+#workspace[data-page=records] .item .btn { white-space: nowrap }
+#workspace[data-page=records] .item strong { font-weight: 600 }
+#overlay .input-usage+.text-secondary { font-size: var(--pc-type-meta); margin-top: .75rem }
+@media(max-width: 510px) {
+  #workspace[data-page=records] .item { flex-direction: column; align-items: stretch; gap: .625rem }
+  #workspace[data-page=records] .item>.flex-fill { flex-basis: auto !important }
+  #workspace[data-page=records] .item .action-row { margin: 0; justify-content: flex-end }
+}
+.search-controls{display:flex;align-items:end;gap:8px;margin:4px 0 12px}
+.search-controls>.mb-3{flex:1;margin-bottom:0!important}
+#note-response .alert{padding:12px;margin:10px 0}
+#note-response .action-row{margin-bottom:10px}
+#note-response .text-secondary{font-size:13px;margin:8px 0}

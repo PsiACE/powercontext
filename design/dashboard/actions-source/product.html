@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="zh-CN" data-bs-theme="light">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PowerContext</title>
+<link rel="stylesheet" href="vendor/tabler.min.css">
+<link rel="stylesheet" href="vendor/tom-select.bootstrap5.min.css">
+<link rel="stylesheet" href="layout.css">
+<link rel="stylesheet" href="scope-navigation.css">
+<script src="vendor/apexcharts.min.js"></script>
+<script src="vendor/tabler.min.js"></script>
+<script src="vendor/tom-select.complete.min.js"></script>
+<style>
+.page.page-center{min-height:100dvh;display:flex;justify-content:center}
+@media(min-width:992px) and (max-width:1170px){.home-inventory-links{grid-template-columns:1fr 1.35fr .85fr 1fr}.home-product-counts{grid-template-columns:1fr 1.2fr;gap:.625rem .75rem}}
+.nav-context{font-size:.8125rem;padding:12px 8px 6px;color:var(--tblr-secondary-color)}
+@media(max-width:430px){.home-product-counts{grid-template-columns:1fr}.home-product-counts a{font-size:13px}.home-inventory-links>div.home-product-cell{padding:12px}.page-body .home-product-counts{gap:4px} .home-inventory-links>div.home-product-cell strong{font-size:14px}}
+body.marking *{cursor:crosshair!important}body.marking :hover:not(:has(:hover)){outline:2px solid var(--tblr-primary);outline-offset:2px}
+#main,.item,.modal-body,.page-wrapper,.flex-fill{min-width:0;overflow-wrap:anywhere}
+.item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--tblr-border-color)}
+.item:last-child{border:0;padding-bottom:0}.item:first-child{padding-top:0}.item>.flex-fill{flex-basis:185px!important}
+.navbar-vertical .nav-link{width:100%;border:0;background:transparent;text-align:start}
+[data-bs-theme=dark] .nav-symbol img{filter:invert(1)}
+.dashboard-topbar{flex-wrap:wrap;gap:.5rem}.dashboard-topbar .scope-picker{min-width:0;max-width:100%}
+.nav-tabs{row-gap:.25rem}.nav-tabs .nav-link{padding-inline:.9rem}
+.navbar-brand{border:none;background:none}.navbar-brand img,.logo{width:184px;height:26px}
+.quick{display:flex;align-items:center;text-align:left;gap:12px;background:none;border:0;border-radius:6px;color:inherit;width:100%;padding:12px}
+.quick:hover,.quick:focus,.quick.current{background:rgba(var(--tblr-primary-rgb),.09);color:var(--tblr-primary)}
+.action-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.section-heading h2{margin:0}.home-view .home-panel .section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.btn{white-space:normal}.ts-wrapper.form-control{padding:0}.ts-dropdown{z-index:1100}
+.ts-wrapper.multi .ts-control>div{max-width:100%;overflow-wrap:anywhere}
+.modal-body:has(.ts-wrapper){padding-bottom:2rem}
+.modal-dialog{margin-top:6vh}.modal-content .modal-footer{flex-wrap:wrap}
+#dashboard-navigation .nav-link .badge{margin-left:auto}
+.form-check-label{line-height:1.55}.nav-link-title{min-width:0}
+@media(max-width:620px){.dashboard-topbar{padding:.6rem .75rem;min-height:auto}.dashboard-topbar kbd,.wide{display:none}.dashboard-topbar .btn{padding-inline:.55rem}.modal-dialog{margin-top:10px}.dashboard-topbar .scope-kind{display:none}.btn,.quick,.nav-tabs button{min-height:40px}.home-panel{padding:16px}.item>.flex-fill{flex-basis:155px!important}.page-header{gap:10px}.dashboard-topbar [data-scope-trigger]{max-width:46vw}.dashboard-topbar [data-scope-trigger] strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.login-brand{flex-wrap:wrap}}
+PROTOTYPE_CSS
+</style>
+<body><div id="app"></div><div id="overlay"></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const btn=(label,act,style='',extra='')=>`<button type="button" class="btn ${style.includes('btn-link')?'':'pc-action'} ${style}" data-do="${act}" ${extra}>${label}</button>`
+const small=(l,a)=>btn(l,a,'btn-sm'),primary=(l,a,extra='')=>btn(l,a,'btn-primary',extra),link=(l,a)=>btn(l,a,'btn-link p-0')
+const badge=(l,c='blue')=>`<span class="badge bg-${c}-lt">${l}</span>`
+const hint=t=>`<div class="text-secondary mt-1">${t}</div>`
+const alertBox=(t,c='warning')=>`<div role="status" class="alert alert-${c} mb-3">${t}</div>`
+const actions=(...items)=>`<div class="action-row">${items.join('')}</div>`
+const heading=(title,sub='',action='')=>`<div class="page-header mb-4 mt-0 d-flex align-items-center flex-row flex-wrap justify-content-between gap-3"><div><h1 class="page-title page-title-lg">${title}</h1>${sub?hint(sub):''}</div>${action}</div>`
+const panel=(title,body,action='')=>`<section class="home-panel"><div class="section-heading"><h2>${title}</h2>${action}</div><div>${body}</div></section>`
+const row=(t,d='',a='',b='')=>`<div class="item"><div class="flex-fill"><strong>${t}</strong>${d?hint(d):''}</div>${b}${a}</div>`
+const input=(l,id,v='',type='text',attrs='')=>`<div class="mb-3"><label class="form-label" for="${id}">${l}</label><input class="form-control" id="${id}" type="${type}" value="${esc(v)}" autocomplete="off" ${attrs}></div>`
+const check=(text,id,on=false)=>`<label class="form-check mb-3"><input type="checkbox" class="form-check-input" id="${id}" ${on?'checked':''}><span class="form-check-label">${text}</span></label>`
+const select=(l,id,options,v='',multi=false)=>`<div class="mb-3"><label class="form-label" for="${id}">${l}</label><select id="${id}" class="form-select" ${multi?'multiple':''}>${options.map(o=>`<option ${(Array.isArray(v)?v.includes(o):o===v)?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`
+const tabs=items=>items.filter(Boolean).length<2?'':`<nav class="nav nav-tabs mb-4">${items.filter(Boolean).map(([name,dest])=>`<button class="nav-link ${dest===page?'active':''}" data-do="${dest}" ${dest===page?'aria-current="page"':''}>${name}</button>`).join('')}</nav>`
+const logo=()=>`<img class="logo" src="brand/powercontext-${dark?'reverse':'color'}.png" alt="PowerContext">`
+const icon=k=>`<span class="nav-symbol"><img width="18" height="18" alt="" src="vendor/icons/${k}.svg"></span>`
+const scopes=['个人空间','订单服务','搜索引擎','平台团队','压测工具','压测报告','订单回放','本地工作区','迁移演练','搜索索引','开发环境','交付记录','灰度环境','回归验证','灰度环境','回归验证','线上对照','数据准备','索引回放','检索验证']
+const kind=i=>i===0?'个人':teamSpace(i)?'团队':projectSpace(i)?'项目':'独立'
+const scopeId=i=>i>=20?'scp_demo_'+groupKey(i):'scp_demo_'+['me','orders','search','platform','load','report','replay','main','migration','index','dev','delivery','gray-a','verify-a','gray-b','verify-b','comparison','seed','replay-idx','verify-idx'][i]
+const sources=[0,4,5,6,8,9], label=i=>i===0?scopes[i]:kind(i)+' · '+scopes[i]
+const mem='重试请求沿用首次写入的幂等键', experience='超时重试导致订单重复写入', skill='压测前检查重试幂等性'
+let scene,stage,page,role,scope,org,sharing,active,mode,dialog,modal,notice,dark=false,data,selected=1,origin,focusBefore
+const member=()=>role==='member',admin=()=>member()&&active&&data.admin
+const work=()=>!member()||active||data.independent
+ACCESS_JS
+const current=()=>[lens&&actorName()+'视角',document.querySelector('h1')?.innerText,$('#scope-switcher')?.open?'切换空间':dialog,canRead()&&scopes[scope]].filter(Boolean).join(' · ')
+window.current=current
+window.setup=(id,s)=>{
+ lens=null;scopes.length=20;trail.reset();page=null
+ scene=id;stage=s;org='WF'.includes(s);sharing='SF'.includes(s)
+ role=['local'].includes(id)?'local':['solo','operator','rotate','empty'].includes(id)?'deploy':'member'
+ active=!['none','pending','removed'].includes(id)
+ mode=['solo','empty','rotate','first'].includes(id)?'solo':'opened'
+ selected=1;scope=!member()?7:['project','viewer','copy','dream','running','review','in','stop','worker','rule'].includes(id)?1:id==='team'?3:0
+ if(['empty','denied','record','onlySkill','manage','admin'].includes(id))scope=-1
+ data={groups:{},extraTargets:[],inboxes:{},alternates:[],decisions:{},admin:['org','grants','conflict','first','invite','existing'].includes(id),direct:!['viewer','project','review','grants','org','first','join','invite','existing','pending','none','removed'].includes(id),only:['admin','manage','grants','org'].includes(id),viewer:['viewer','reader'].includes(id),reviewer:id==='review',rule:id==='stop',pending:id==='pending',other:true,token:true,independent:id==='none',pins:[1],granted:id!=='consent',search:true,created:false,shared:[4],sub:['in','rule','worker','manage'].includes(id)?'pending':id==='stop'?'stopped':'manual',decision:'pending',copy:!['in','rule','worker','manage','consent'].includes(id),newProjects:[],newTeams:[],invite:false}
+ if(id==='none')scope=4
+ if(id==='starlight')scope=13
+ if(id==='projectHome')scope=1
+ if(id==='owner'){data.admin=true;data.direct=true}
+ dark=id==='evening'
+ document.documentElement.dataset.bsTheme=dark?'dark':'light'
+ if(id==='withoutHandoff'){data.decision='none';data.decisions[0]='none'}
+ if(id==='onboard'){data.fresh=true;data.direct=false;data.token=false;data.granted=false;data.search=false;data.copy=false}
+ if(id==='afterSub'){data.sub='manual';data.copy=false;scope=1}
+ if(id==='received'){data.copy=true;data.sub='manual';scope=1}
+ if(id==='teamFollow'){data.admin=true;data.only=true;data.direct=false}
+ if(id==='limited'){data.admin=true;data.only=true;data.direct=false}
+ if(id==='oneGroup'){data.shared=[5];data.search=false;data.granted=false;data.copy=false;data.shareName='订单排障'}
+ if(['teamSearch','reassign','roster','teamEdit','teamAdd','addAccess','invites','teams','projects','orgMember'].includes(id)){data.admin=true;data.direct=false;data.only=true}
+ if(id==='tree'||id==='lookup')scope=13
+ if(id==='teamRoster')scope=3
+ if(['teamAdmin','roleFinder'].includes(id)){data.only=true;data.direct=true;scope=-1;selected=3}
+ if(['roleLab','teamLab','focusRoles','pathSearch'].includes(id)){data.admin=true;data.direct=false;data.only=true}
+ if(org&&active&&member())data.pins=[1,13,3,15]
+ if(!member())data.pins=[13,15]
+ if(!active)data.pins=[]
+ if(id==='invites')data.invite='kai@example.test'
+ initPeople()
+ if(!data.fresh){
+  bindGroup('t1',teams()[1])
+  data.roles.p1[0]=[0]
+  if(!data.only&&!data.roles.p0[0])data.roles.p0[0]=[data.reviewer?2:data.viewer?0:1]
+ }
+ if(['teamSearch','reassign'].includes(id))data.newTeams.push('客户端平台','存储研发','基础架构','回放验证','数据平台')
+ if(['targets','teamTargets'].includes(id))data.roles.t0[0]=[3]
+ if(id==='unassignedTeam'){person(0).team=-1;delete data.roles.t0[0]}
+ if(id==='teamUnread')data.roles.t0[0]=[]
+ if(id==='roleFinder'){data.group='t0';data.roles.t0[0]=[3];delete data.roles.p0[0];delete data.roles.t0[4]}
+ if(['grantTeam','teamUnread','unassignedTeam','grantChanged','moreTeams','teamError'].includes(id)){data.granted=false;data.search=false;data.shareName='通用压测经验'}
+ if(id==='teamTargets')data.platform=true
+ data.pins=data.pins.filter(i=>available().includes(i))
+ if(['teamEdit','teamAdd'].includes(id))data.group='t0'
+ origin=''
+ if(id==='onlySkill')book().rev=2
+ if(id==='skillReader'){scope=2;data.viewer=true}
+ if(['skillHistory','skillConflict'].includes(id)){book().rev=1;book().history=true;book().compare=3}
+ if(id==='skillDream'){scope=1;book().method='skill'}
+ if(id==='skillPublished'){const b=book();b.proposal.published={i:b.items.length,rev:1};b.items.push([{...skillDraft(),origin:'dream',evidence:['local']}]);data.decision=data.decisions[scope]='approved'}
+ if(['focusShare','focusRenew','focusPartial','focusSaved'].includes(id)){data.shared=[4,5];data.inactive=[5];data.platform=true}
+ if(id==='focusPause'){data.shared=[];data.inactive=[]}
+ if(id==='focusSaved'){data.inactive=[]}
+ if(id==='pathSearch'){data.admin=true;data.direct=false;data.newTeams.push('客户端平台','存储研发','基础架构','回放验证','数据平台');data.teamFilter={q:'基础架构',pos:0}}
+ if(id==='pathSkill')book().q='追踪'
+ if(id==='pathReceipt'){data.copy=true;data.sub='manual';scope=1}
+ if(id==='focusGrant'){data.granted=false;data.search=false}
+ if(id==='focusRoles'){data.admin=true;data.group='t0';delete data.roles.t0[4]}
+ if(id==='teamLab'){data.group='t0';data.roles.t0[4]=[3];data.platform=true;delete data.roles.p0[4]}
+ if(id==='roleLab'){delete data.roles.t0[4]}
+ if(id==='scopeExisting'||id==='otherFamily'){scope=4;data.shared=[4,5]}
+ if(id==='noDestination'){
+  data.shared=[0];data.shareName='排障经验';data.granted=data.search=data.copy=false
+  data.roles.p0[0]=[3];delete data.roles.p1[0];delete data.roles.t0[0];person(0).team=-1
+  data.pins=data.pins.filter(i=>available().includes(i))
+ }
+ if(id==='unsupportedMode'){data.noteSearch={mode:'语义检索'};data.queryNote='重试'}
+ if(id==='inputReceipt')scope=4
+ const map={inputFeed:'records',inputReceipt:'records',unsupportedMode:'notes',inputDetail:'records',inputError:'records',commonInput:'records',otherFamily:'home',scopeShare:'home',scopeExisting:'home',noDestination:'home',scopePick:'home',shareRetry:'home',roleLab:'grants',teamLab:'grants',pathSkill:'skills',pathSearch:'teams',pathReceipt:'in',pathHome:'home',focusShare:'out',focusGrant:'out',focusRenew:'out',focusPartial:'in',focusPause:'in',focusSaved:'out',focusRoles:'grants',focusHelp:'generate',focusPat:'pat',skillDetail:'skillDoc',skillHistory:'skillDoc',skillConflict:'skillDoc',skillReader:'skillDoc',materialError:'skillDoc',skillProcess:'skillDoc',skillPublished:'review',skillDirect:'generate',skillDream:'dream',statusError:'skills',noChange:'generate',generationTimeout:'generate',teamSearch:'teams',reassign:'org',grantTeam:'out',unassignedTeam:'out',teamUnread:'out',moreTeams:'out',teamError:'out',grantChanged:'out',teamTargets:'in',roleFinder:'grants',localRead:'story',sampleToken:'pat',related:'handoff',versions:'detail',homeTop:'home',longer:'usage',missingUsage:'usage',withoutHandoff:'home',quickReview:'home',evening:'home',owner:'home',toolMenu:'home',starlight:'home',projectHome:'home',readNote:'detail',limited:'grants',oneGroup:'out',teamFollow:'org',onboard:'home',issueHome:'home',baseline:'home',afterSub:'in',received:'in',teamAdmin:'admin',teamRoster:'home',menu:'home',tree:'home',lookup:'home',favorites:'home',roster:'org',orgMember:'org',teamEdit:'grants',teamAdd:'grants',addAccess:'grants',solo:'login',local:'home',first:'join',operator:'home',stale:'login',throttle:'login',rotate:'login',invite:'membership',existing:'membership',unavailable:'login',wrong:'login',unknown:'login',offline:'reset',security:'sessions',empty:'choose',removed:'none',picker:'home',project:'home',team:'home',viewer:'home',conflict:'org',new:'out',consent:'out',expand:'out',reader:'in',targets:'in',rule:'in',stop:'in',worker:'in',manage:'in',lost:'out',version:'out'}
+ uxSetup(id)
+ go(uxScenes[id]||map[id]||id,id==='focusSaved'?'共享范围已更新':'')
+ uxStart(id)
+ if(id==='focusGrant'||id==='consent')sourceGrant(1)
+ if(['inputDetail','inputError'].includes(id))sourceTransfer('order')
+ if(id==='inputFeed')sourceTransfer('feed')
+ if(['otherFamily','scopePick','shareRetry','scopeExisting','noDestination'].includes(id))openScopeShare()
+ if(id==='focusRenew')renewalForm()
+ if(id==='focusRoles'){editRoles(4);$('#r3').click()}
+ if(id==='focusHelp')$('.batch-panel .explain').open=true
+ if(id==='focusPat'){createPat();$('#resources').selectedIndex=1;$('#resources').onchange()}
+ const open={invite:'invite',existing:'invite',picker:'switch',new:'newShare',expand:'editShare',rule:'auto',conflict:'move',lost:'editShare',version:'editShare'}
+ if(open[id])act(open[id])
+ if(id==='skillProcess')processingStatus()
+ if(id==='materialError')inspectRecord(sourceKeys(),1)
+ if(id==='sampleToken')act('createPat')
+ if(id==='related')act('basis')
+ if(id==='versions')$('.versions').open=true
+ if(id==='reassign')act('move:1')
+ if(id==='roleFinder')act('addRoles')
+ if(['grantTeam','teamUnread','unassignedTeam','grantChanged','moreTeams','teamError'].includes(id))sourceGrant()
+ if(id==='teamTargets')pickManaged()
+ if(id==='quickReview')inlineReview()
+ if(id==='menu')focusMenu()
+ if(id==='toolMenu')$('#tool-menu').click()
+ if(id==='orgMember')$('.directory-table .dropdown button').click()
+ if(['tree','lookup','favorites'].includes(id))switcher()
+ if(id==='lookup'){$('#scope-find').value='回归验证';$('#scope-find').dispatchEvent(new Event('input'))}
+ if(id==='favorites')setTimeout(()=>{if(scene===id)$('[data-section=pins]')?.click()},35)
+ if(id==='teamAdd')act('attach')
+ if(id==='teamRoster')act('myTeam')
+ if(id==='addAccess')act('editRoles:2')
+ if(id==='limited'){act('editRoles:1');$('#r2').click();$('#r3').click()}
+ if(id==='teamFollow'){act('move:1');$('#team').value='1';$('#team').dispatchEvent(new Event('change'));act('saveTeam')}
+ if(id==='oneGroup')act('grant')
+}
+DESIGN_COMPONENT
+FLOW_ACTIONS
+SCOPE_COMPONENT
+function close(){
+ const prev=modal
+ modal=null
+ if(prev){prev.hide();prev.dispose()}
+ $('#overlay').replaceChildren()
+ dialog=''
+ if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true})
+ focusBefore=null
+}
+function pinActions(markup){
+ $('.modal-content').insertAdjacentHTML('beforeend','<div class="modal-footer">'+markup+'</div>')
+}
+function popup(t,body,confirm='',action='',danger=false,wide=false){
+ const launcher=modal?focusBefore:document.activeElement
+ close();dialog=t;focusBefore=launcher
+ const saving=action==='issue',protect=body.includes('id="secret"')&&t!=='手动复制'
+ const compact=!!confirm&&!body.includes('class=')||danger
+ $('#overlay').innerHTML=`<div class="modal" tabindex="-1" aria-labelledby="dialogTitle"><div class="modal-dialog modal-dialog-centered ${wide?'modal-lg':compact?'decision':''}"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="dialogTitle">${t}</h2>${protect?'':'<button class="btn-close" aria-label="关闭" data-do="close"></button>'}</div><div class="modal-body">${body}<div id="err" role="alert"></div></div></div></div></div>`
+ if(confirm)pinActions(btn(saving?'返回修改':'取消',saving?'editDraft':'close')+btn(confirm,action,danger?'btn-danger':'btn-primary','id="confirm"'))
+ const el=$('.modal')
+ modal=new tabler.Modal(el,{keyboard:!protect,backdrop:protect||confirm?'static':true})
+ modal.show()
+ const first=el.querySelector('.modal-body input:not([readonly]):not([type=checkbox]),.modal-body select:not([multiple])')
+ if(danger)el.querySelector('.modal-footer .btn')?.focus()
+ else if(first?.id&&!['subject','recipient'].includes(first.id)&&innerWidth>760)first.focus({preventScroll:true})
+ el.addEventListener('hidden.bs.modal',()=>{
+  dialog=''
+  if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true})
+  if(modal&&el.isConnected){modal.dispose();modal=null;$('#overlay').replaceChildren();focusBefore=null}
+ })
+}
+function decideInline(key){
+ const foot=$('.modal-footer')
+ const keep=[...foot.children]
+ const approving=key==='approve'
+ foot.innerHTML=`<div class="decision-text" role="status">${approving?'发布后，当前空间可以使用这项技能。':'拒绝后，这个候选将不会发布。'}</div>${btn('返回核对','undoDecision')}${btn(approving?'确认发布':'确认拒绝','decide:'+key,approving?'btn-primary':'btn-danger')}`
+ const cancel=foot.querySelector('[data-do=undoDecision]')
+ cancel.focus()
+ cancel.onclick=e=>{e.stopPropagation();foot.replaceChildren(...keep);foot.querySelector('[data-do='+key+']').focus()}
+}
+const fail=t=>{const error=$('#overlay #err')||$('#err');error.innerHTML='<div class="field-error">'+t+'</div>';error.scrollIntoView({block:'nearest'})}
+function settings(){return btn(dark?'浅色模式':'深色模式','theme','btn-sm btn-ghost-secondary')}
+const pw=(l='新密码')=>input(l,'password','••••••••••••••••','password','readonly')+`<p class="form-hint mb-3">15 至 256 个字符，空格计入长度。</p>`
+function auth(){
+ const warning={deployChanged:'部署会话已失效。请使用当前部署 Token 重新登录。',wrong:'登录信息不正确。请核对后重试。',unavailable:'服务暂时不可用。稍后重试，原链接将保留。',stale:'登录已过期。重新登录后继续阅读上次打开的版本。',rotate:'部署会话已失效，请使用当前部署 Token 登录。',throttle:'尝试次数过多。请在 60 秒后重试。',unknown:'暂时无法确定默认登录方式。请选择你的凭据类型。'}
+ const token=()=>input('部署 Token','token','••••••••••••••••','password','readonly')+btn('使用部署 Token 登录','enterToken','btn-primary w-100')+explain('使用哪种令牌？','请使用服务器配置的部署 Token。个人访问令牌供 CLI、Agent 和 MCP 使用。')
+ const login=()=>input('邮箱','email',actorEmail(),'email','readonly')+input('密码','password','••••••••••••••••','password','readonly')+btn('登录','enter','btn-primary w-100',scene==='throttle'?'disabled':'')+`<div class="d-flex justify-content-between mt-3">${link('我有邀请码','code')}${link('忘记密码','reset')}</div>`
+ let t='',content=''
+ if(page==='login'){
+ t=mode==='solo'?'连接 PowerContext':'登录'
+ content=(warning[scene]?alertBox(warning[scene]):'')+(mode==='solo'?token():login()+`<details class="mt-3"><summary class="text-secondary">部署运维登录</summary><div class="mt-3">${token()}</div></details>`)
+ }else if(page==='code'){
+ t='核对邀请';content=input('邀请码','code','••••••••','password','readonly')+primary('查看邀请','join')
+ }else if(page==='join'){
+ t=scene==='first'?'开立星河研发组':'加入星河研发组'
+ content=hint('受邀邮箱 · lin@example.test')+'<hr class="my-3">'+(scene==='first'?alertBox('完成注册后将创建组织，你将成为首位组织管理员。独立空间保持不变。','info'):'')+input('显示名称（选填）','name','林青')+pw()+primary(scene==='first'?'注册并开立组织':'注册并加入','register')
+ }else if(page==='invalid'){
+ t='邀请已失效';content=alertBox('如果已提交注册，请先尝试登录。否则请邀请人重新签发邀请码。')+actions(primary('返回登录','login'),btn('换一个邀请码','code'))
+ }else if(page==='reset'){
+ t='重置密码';content=explain('如何获取恢复码？','请联系部署运维人员取得一次性恢复链接。链接 30 分钟内有效，重新签发后旧链接失效。')+input('恢复码','code','••••••••','password','readonly')+pw()+alertBox('重置将退出所有设备，并撤销全部个人访问令牌。')+primary('重置密码','didReset')
+ }else if(page==='done'){t='密码已重置';content='所有旧会话和个人访问令牌已失效。请回到客户端重新登录。'}
+ else{t='组织邀请';content=hint('外部账号 · lin@example.test')+(data.external?alertBox(data.external,'info'):row('星河研发组','由当前宿主验证身份',actions(primary('接受邀请','extYes'),btn('拒绝','extNo'))))}
+ return `<main class="page page-center"><div class="container container-tight py-4"><div class="d-flex align-items-center justify-content-between mb-4 gap-2 login-brand">${logo()}${settings()}</div><section class="card card-md"><div class="card-body"><h1 class="h2 mb-3">${t}</h1>${notice}${content}${!['login','external','done','invalid'].includes(page)&&scene!=='offline'?'<div class="mt-3">'+link('返回登录','login')+'</div>':''}</div></section></div></main>`
+}
+
+const routes={extensions:['已安装插件','plug'],handoffs:['交接','arrows-exchange'],queue:['审核目录','clipboard-check'],runtime:['运行时','activity'],observability:['观测指南','book'],skills:['技能','tools'],skillDoc:['技能正文','tools'],home:['首页','home'],notes:['记忆','brain'],topics:['主题记忆','hierarchy-2'],methods:['经验与技能','tools'],profile:['画像','user-scan'],review:['审核收件箱','clipboard-check'],handoff:['交接','arrows-exchange'],runs:['Dream 记录','moon-stars'],records:['来源记录','notes'],usage:['用量与资源','chart-bar'],prompts:['提示词','settings-automation'],out:['我的共享','share'],in:['接收订阅','clipboard-check'],org:['组织设置','building'],admin:['空间管理','folder-cog'],browse:['工作区','folders'],ops:['部署管理','settings-automation'],diagnostics:['上下文诊断','activity']}
+const pageGroup={handoffs:'handoff',queue:'review',inspectChange:'review',topicDoc:'topics',runDoc:'runs',pluginDoc:'extensions',traceView:'diagnostics',generated:'methods',skills:'methods',skillDoc:'methods',generate:'methods',refine:'methods',story:'methods',copy:'methods',dream:'methods',running:'runs',detail:'notes',grants:'admin',members:'org',projects:'org',teams:'org',invites:'org'}
+const activeRoute=()=>page==='grants'&&admin()?'org':pageGroup[page]||page
+NAVIGATION_JS
+function available(){
+ if(data.fresh)return [0,...groupScopes().filter(i=>capabilities(i).read)];if(!member())return [7,4,5,6,8,9,10,11,12,13,14,15,16,17,18,19]
+ if(!active)return data.independent?[4,5]:[]
+ return [0,...groupScopes().filter(i=>capabilities(i).read),...(lens?[]:[4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19])]
+}
+function listScopes(term='',all=false){
+ const ids=available().filter(i=>(label(i)+scopeId(i)).toLowerCase().includes(term.toLowerCase()))
+ const shown=all?ids:ids.slice(0,5)
+ return shown.map(i=>`<button class="quick ${scope===i?'current':''}" data-do="scope:${i}">${icon(['user-scan','book','book','hierarchy-2'][i]||'notes')}<div class="flex-fill"><strong>${scopes[i]}</strong><div class="text-secondary small">${kind(i)} · ${scopeId(i)}</div></div>${scope===i?'当前':org&&data.pins.includes(i)?'★':'→'}</button>`).join('')+(ids.length>shown.length?btn('加载更多','more','w-100 btn-ghost-secondary'):!ids.length?hint('没有找到可读空间。换一个名称或检查授权。'):'')
+}
+function switcher(){
+ if($('#scope-switcher')){dialog='切换空间';if(!$('#scope-switcher').open)$('[data-scope-trigger]').click();return}
+ popup('切换空间',input('搜索空间','find','','search','placeholder="输入空间名称"')+`<div id="matches">${listScopes()}</div>`+(org&&member()&&active?'<hr>'+actions(link('浏览工作区','browse'),direct()?link('空间管理','admin'):''):''))
+ $('#find').oninput=e=>$('#matches').innerHTML=listScopes(e.target.value)
+ $('#find').focus()
+}
+function overviewOrder(){
+ const project=[1,2,3].includes(scope),personal=scope===0
+ const rights=currentAccess()
+ const metric=(l,n,p)=>`<a href="#" data-do="${p}"><span>${l}</span><strong>${n}</strong></a>`
+ const summary=`<div class="home-inventory-links home-metric-grid">${metric('已保存来源',project?82:36,'records')}<div class="home-product-cell"><div class="home-product-counts">${metric('记忆',project?24:18,'notes')}${metric('主题记忆',3,'topics')}${metric('经验',project?12:7,'methods')}${metric('技能',book().items.length,'skills')}${metric('交接',1,'handoff')}${metric('画像',1,'profile')}</div></div>${canReview()?metric('待审核',data.decision==='pending'?1:0,'review'):metric('交接',1,'handoff')}${metric('近 7 天上下文准备',project?153:48,'usage')}</div>`
+ return heading(scopes[scope],(member()&&active&&scope<=3?'星河研发组 · ':'')+(member()?rights:kind(scope)+'空间'),shareShortcut())+summary+
+ panel('Token 用量 · 近 7 天',comparison(),link('查看用量明细','usage'))+
+ panel('交接',row(focusTitle(),nextAction(),primary('打开交接','handoff')))+
+ panel('资料处理',row('订单回放记录','今天 14:32 · 已保存',small('查看来源','records')))+
+ panel('最近保存',row(mem,'记忆 · 今天 14:32',small('阅读','detail'))+row('压测流量分批恢复','经验 · 今天 11:20',small('查看经验','methods')),link('全部记忆 →','notes'))+
+ panel('上下文准备',row('最近一次上下文准备','已命中两条记忆',small('查看诊断','diagnostics')))
+}
+function account(){
+ const head=heading('账号安全',actorName()+' · '+actorEmail(),page==='pat'&&active?primary(svg('plus',16)+'创建令牌','createPat'):'')+'<div class="account-tabs">'+tabs([[svg('devices')+'浏览器会话','sessions'],[svg('lock')+'密码','password'],[svg('key')+'个人访问令牌','pat']])+'</div>'
+ if(page==='sessions')return head+panel('登录设备',row(svg('device-laptop')+' 此浏览器','刚刚活跃 · 空闲 8 小时后失效',small('退出登录','exit'),badge('当前','green'))+(data.other?row(svg('devices')+' 其他会话 · …fc41','昨天 16:42 活跃',small('撤销','other')):''),data.other?small('退出其他设备','reauthOthers'):'')
+ if(page==='password')return head+panel('修改密码',input('当前密码','old','••••••••','password','readonly')+pw()+check('同时撤销全部个人访问令牌','wipe')+hint('保存后保留本机新会话，其他设备需重新登录。')+'<br>'+primary('修改密码','change'))
+ if(page==='pat'&&!active)return head+panel('个人访问令牌',hint('加入组织后可以创建个人访问令牌。')+(scene==='removed'?row('终端检索','离开组织时已失效',badge('已撤销','secondary')):''),link('我的组织','membership'))
+ if(page==='pat')return head+panel('工具接入',(data.token?row(svg('terminal-2')+' 终端检索','read · 压测工具 · 还剩 27 天 · 今天使用',small('撤销','revokeToken'),badge('有效','green')):'')+(data.issued?row(esc(data.issued),esc(data.profile+' · '+data.resources+' · '+data.days+' 天'),small('撤销','revokeIssued'),badge('有效','green')):'')+(!data.token&&!data.issued?hint('暂无有效的个人访问令牌。'):'')+explain('如何使用个人访问令牌？','为每个 CLI、Agent 或 MCP 客户端单独签发。令牌受当前权限和所选范围共同限制，无法用于网页登录或管理成员。')+(data.token||data.issued?'<div class="mt-3">'+link('撤销全部令牌','allTokens')+'</div>':''))
+ const pending=data.pending?panel('待处理邀请',row('星河研发组','请确认以 lin@example.test 加入。',actions(btn('拒绝','reject'),primary('接受邀请','accept')))):''
+ return heading('我的组织',actorName()+' · '+actorEmail())+pending+(active?panel('星河研发组',row(admin()?'组织管理员':'协作者',org&&!data.fresh?teamLabel(person(0))+' · 个人空间已就绪':'个人空间已就绪',actions(btn('进入个人空间','scope:0'),admin()?primary(org?'组织设置':'邀请成员',org?'org':'invite'):'',org&&!data.fresh&&person(0).team>=0?btn('团队成员','myTeam'):'',org?btn('浏览工作区','browse'):''))):panel(data.pending?'接受邀请后即可使用个人空间':'尚未加入组织',scene==='removed'?alertBox('你已离开组织。原有权限和个人访问令牌已失效。收到新邀请后，可用此账号重新加入。'):'请联系组织管理员邀请当前邮箱。'))+'<div class="mt-3">'+actions(data.independent?primary('继续使用独立空间','switch'):'',!active?link('退出登录','exit'):'')+'</div>'
+}
+const status=(state=data.sub)=>badge(({manual:'已订阅 · 手动',automatic:'已订阅 · 自动',stopped:'手动停订',pending:'待订阅'})[state],['manual','automatic'].includes(state)?'green':state==='pending'?'blue':'secondary')
+const retaining='仅停止后续拉取。已交付的副本留在接收空间，仍可供 Dream 提炼技能。'
+const names=ids=>ids.map(i=>scopes[i]).join('、')
+const sentTo=(share=data)=>[...(share.granted?[1]:[]),...(share.search?[2]:[]),...(share.platform?[3]:[]),...(share.extraTargets||[])]
+function sharingPage(){
+ if(page==='in'&&!managedTargets().includes(selected))selected=managedTargets()[0]
+ if(page==='out'&&data.fresh&&!data.shareName&&!direct())return heading('我的共享','星河研发组',primary(svg('plus',16)+'新建共享','newShare'))+panel('尚无共享',hint('选择提供经验的空间，再授权给团队或项目。'))
+ const head=heading(page==='in'&&!capabilities(selected).read?'接收订阅':'共享','星河研发组',page==='out'?primary(svg('plus',16)+'新建共享','newShare'):'')+tabs([!['manage','admin','teamAdmin'].includes(scene)&&['我的共享','out'],direct()&&['接收订阅','in']])
+ if(page==='out'&&(data.fresh&&!data.shareName||lens&&!data.ownShare))return head+panel('尚无共享',hint('选择提供经验的空间，再授权给团队或项目。'))
+ if(page==='out')return head+sharingCard()
+ if(!selected)return head+hint('暂无可管理的订阅。')
+ if(selected===3)return teamInbox(head)
+ if(selected!==1)return otherInbox(head)
+ return head+
+
+ (scene==='worker'?alertBox('拉取服务未配置。可保存订阅，请联系部署运维人员恢复交付。'):'')+
+ receiveCard()
+}
+function content(){
+ const special=uxSurface();if(special!=null)return special
+ if(['none','pending','membership','sessions','pat','password'].includes(page))return account()
+ if(['teams','projects','grants','admin','org','invites','browse'].includes(page))return directory()
+ if(['out','in'].includes(page))return sharingPage()
+ if(scope>=20&&['home','handoff','profile','topics','methods','skills','notes','review','usage','diagnostics','records','runs'].includes(page))return newSpacePage()
+ if(page==='home'&&scope===0&&data.fresh)return firstWork()
+ if(page==='home')return scene==='baseline'?overviewOrder():startWork()
+ if(page==='handoff'&&scene==='withoutHandoff'&&scope===0)return heading('交接',scopes[scope])+panel('暂无交接记录','',btn('打开记忆','notes'))
+ if(page==='handoff'&&!data.fresh)return handoffStory()
+ if(data.fresh&&['notes','methods','topics','records','review','profile','handoff','runs','diagnostics','usage'].includes(page))return heading(routes[page][0],label(scope))+panel('暂无记录',hint('这个个人空间还没有内容。'),'')
+ if(page==='usage'&&scene==='issueHome'&&!data.recovered)return heading('Token 用量',label(scope))+alertBox('用量暂时不可用。')+actions(primary('重新加载用量','loadUsage'))
+ if(page==='usage')return heading('Token 用量',label(scope))+uxUsage()
+ if(page==='retry')return heading('暂时无法载入工作区')+alertBox('暂时无法加载组织信息。你仍处于登录状态。')+actions(primary('重试','home'),btn('账号安全','sessions'))
+ if(page==='restore')return heading('签发结果待确认')+alertBox('请求中断，列表中已找到同一笔签发记录。密钥无法再次显示。')+panel('个人访问令牌',row(svg('terminal-2')+' 终端检索','read · 压测工具 · 已签发',btn('撤销并重新创建','replacePat')))
+ if(page==='choose')return heading('选择工作空间','当前没有可用的默认空间。打开其他空间不会修改部署默认值。')+panel('可读空间',listScopes(),link('搜索','switch'))
+ if(page==='denied')return heading('无法打开此页面')+alertBox('这项内容已不可用，或你的访问权限已变化。')+actions(available().length?btn('选择其他空间','switch'):'',member()?link('我的组织','membership'):'',link('退出登录','exit'))
+ if(page==='ops')return heading('部署管理','当前使用部署 Token。组织成员和项目授权由组织管理员管理。')+panel('运维操作',row('账号恢复','核验身份后，通过本地 CLI 或获授权的运维接口签发一次性链接。')+row('切换身份','需要使用成员账号访问个人或项目空间。',btn('退出并登录成员账号','exit')))
+ if(page==='detail'||page==='notes')return reader()
+ if(page==='record')return reader()
+ if(page==='topics')return topicStory()
+ if(page==='story')return localStory()
+ if(['methods','skills'].includes(page))return methodList()
+ if(page==='skillDoc')return skillPage()
+ if(page==='generated'){const v=book().stories[book().story];return readingPage(esc(v.title),'本地经验 · 修订 1',storyBody(v),'<h2>来源</h2>'+v.evidence.map(k=>row(evidenceNames[k],refLabel(k),link('阅读','peekItem:'+k))).join(''),'methods','返回经验目录')}
+ if(page==='copy')return copyStory()
+ if(['dream','generate','refine'].includes(page))return generatePage()
+ if(page==='running'||page==='runs')return runHistory()+uxRunList()
+ if(page==='review'){
+  if(!data.justDecided&&data.decision!=='pending'&&pendingCount()){
+    const b=book(),i=b.runs.findIndex(x=>x[1]==='pending')
+    const next=b.runs.splice(i,1)[0];b.runs.unshift([b.proposal,data.decision]);b.proposal=next[0];data.decision=data.decisions[scope]=next[1]
+  }
+  data.justDecided=false
+  return approvalPage()
+ }
+ if(page==='onlySkill')return onlySkill()
+ return extras()
+}
+function go(p,msg='',color='success'){
+ const returning=trail.enter(p)
+ $('.app-chrome')?.resetSearch?.();$('.app-chrome')?.cleanup?.();usageChart?.destroy();usageChart=null
+ const old=$('.scope-form .scope-picker')
+ if(old)old.dispatchEvent(new CustomEvent('htmx:beforeCleanupElement',{detail:{elt:old}}))
+ if(p!=='copy')data.returnInbox=false
+ if(p!=='out')data.justGranted=null
+ if(p!==page){resetList();data.changed=null}
+ if(returning&&['org','grants'].includes(p)){
+  data.offset=returning.offset||0;data.q=returning.search||'';data.filter=returning.filter||''
+ }
+ close();page=p;notice=noticeFor(msg,color)
+ const publicPage=['login','code','join','invalid','external','reset','done'].includes(p)
+ $('#app').innerHTML=publicPage?auth():shell(content())
+ if(!publicPage){wireNav();if($('#group-filter'))data.drawGroup();if($('#diagnosis'))$('#diagnosis').onchange=e=>{book().filter=e.target.value;ux().page.trace=0;go('diagnostics')};if($('#method-search'))book().wire();if($('#batch-choices'))book().setupChoice();data.hasVisited=true}
+ if(p==='login'&&scene==='throttle')setTimeout(()=>{if(page==='login'&&scene==='throttle'){scene='login';go('login','现在可以重新尝试登录。','info')}},60000)
+ window.scrollTo(0,0)
+ if(page==='membership'&&!canRead())document.querySelectorAll('[data-do="browse"]').forEach(x=>x.hidden=true)
+ setupScope();installPeople();installChart();wireFocus();if(!publicPage)uxWire()
+ if(color==='action'&&$('.directory-table')&&$('.flow-result'))$('.directory-table').before($('.flow-result'))
+ trail.finish(returning);reviewControls()
+}
+function multi(id,n){
+ const picker=new TomSelect('#'+id,{onDropdownOpen:menu=>requestAnimationFrame(()=>menu.scrollIntoView({block:'nearest'})),plugins:['remove_button'],maxItems:n,closeAfterSelect:true,placeholder:'输入名称查找空间',hidePlaceholder:true,dropdownParent:null})
+ return picker
+}
+const sourceLabel=i=>i===0?sourceName(i):kind(i)+' · '+sourceName(i)
+function editShare(isNew){
+ let ids=available().filter(eligibleSource)
+ let chosen=isNew?(data.newSources||[]):data.shared.slice();data.newSources=null
+ if(!isNew&&['expand','lost','version'].includes(scene)&&!chosen.includes(5)&&!data.old)chosen.push(5)
+ popup(isNew?'新建共享':'编辑共享范围',input('共享名称','name',isNew?(data.suggestName||''):data.shareName||'通用压测经验','text',isNew?'':'readonly')+contentFact()+select('包含的空间','sources',ids.map(sourceLabel),chosen.map(sourceLabel),true)+(isNew?hint('保存后，选择要授权的团队或项目。'):'')+scopeExplanation()+'<div id="impact" class="mt-3"></div>',isNew?'保存共享':'保存更改',isNew?'saveNew':'saveEdit')
+ data.suggestName=''
+ let picker=multi('sources',100)
+ if(isNew)$('#name').placeholder='例如 订单排障'
+ if(isNew&&scene==='new')$('#name').value='订单排障'
+ function update(){
+ let expanded=!isNew&&sentTo().length&&picker.items.some(v=>!data.shared.map(sourceLabel).includes(v))
+ const empty=!picker.items.length
+ if($('#err'))$('#err').replaceChildren()
+ $('#impact').innerHTML=expanded?'<div class="reach"><b>授权将扩大到新增空间</b><div class="reach-list">'+names(sentTo())+'</div>'+signoff('expand','确认扩大共享范围','包含所有作者的经验更新。订阅已生效的团队或项目可立即拉取。')+link('为新增空间单独创建共享','isolate')+'</div>':isNew?'':empty&&data.shared.length?alertBox('这份共享将暂停。订阅选择和已交付的副本会保留。'):data.inactive?.length?hint('已暂停的空间需要单独恢复。'):''
+ $('#confirm').disabled=empty&&(isNew||!data.shared.length)
+ $('#confirm').textContent=isNew?'保存共享':empty?'暂停共享':'保存更改'
+ }
+ picker.on('change',update);update()
+}
+const patLabel=i=>(i>=4?full(i):label(i))+' · '+scopeId(i)
+function createPat(){
+ let ids=available()
+ popup('创建个人访问令牌',input('工具名称','tool','CLI · 日常检索')+select('权限上限','profile',['read · 读取','contribute · 贡献','review · 审核','workspace · 工作区操作'])+select('资源范围','resources',['指定空间','全部已授权资源'])+'<div id="picked">'+select('选择空间','choices',ids.map(patLabel),origin==='connect'?[patLabel(scope)]:[],true)+'</div><div id="broad" hidden>'+alertBox('将跟随你现在和将来获得的授权。')+'</div>'+input('有效期（天）','days',90,'number','min="1" max="365"')+hint('密钥仅在签发时显示一次。'),'创建令牌','makePat')
+ multi('choices',500)
+ if(data.fresh&&origin==='connect'){
+  $('#profile').selectedIndex=1;$('#tool').value='CLI · 个人工作记录'
+  $('#profile').insertAdjacentHTML('afterend',hint('保存记录需要贡献权限。只做检索可选读取。'))
+ }
+ $('#resources').onchange=()=>{$('#picked').hidden=$('#resources').selectedIndex===1;$('#broad').hidden=!$('#picked').hidden}
+}
+function oneTime(t,value,text){
+ popup(t,alertBox(text,'info')+input('一次性展示 · 仅演示','secret',value,'text','readonly'))
+ pinActions(btn('我已保存','saveSecret')+primary('复制并关闭','copySecret'))
+}
+async function copy(value,secret=false){
+ try{await navigator.clipboard.writeText(value);if(secret)return act('saveSecret');close();go(page,'已复制。')}catch{if($('#secret')){$('#secret').select();fail('浏览器无法自动复制，请手动复制所选内容。')}else popup('手动复制',input('标识','secret',value,'text','readonly'))}
+}
+function confirmAction(title,text,doIt,label='确认',danger=false){popup(title,text,label,doIt,danger)}
+function act(a){
+ const [key,arg]=a.split(':')
+ const target=['subscribe','subOn','unsubscribe','subOff','auto','enable','disableRule','disable'].includes(key)?1:['teamSubscription','saveTeamSubscription','teamAuto','saveTeamRule','endTeamRule'].includes(key)?3:null
+ if(target&&(!sharing||target!==selected||!managedTargets().includes(target)))return go('in','权限已变化，请重新选择。','warning')
+ const val=id=>$('#'+id)?.value.trim()
+ const yes=id=>$('#'+id)?.checked
+
+ switch(key){
+ case 'ux':return uxAction(...a.split(':').slice(1))
+ case 'dismiss':return $('.ack')?.remove()
+ case 'resumeSource':return renewalForm()
+ case 'renewNow':
+   if(sentTo().length&&!yes('renew'))return fail('请确认全部接收方。')
+   data.inactive=[];return go('out','已恢复共享')
+ case 'resume':return trail.back()
+ case 'quickReview':{
+  if(data.decision!=='pending')return act('openProposal:'+book().runs.findIndex(x=>x[1]==='pending'))
+  return inlineReview()
+ }
+ case 'foldInventory':case 'inventoryInfo':return toggleInventory()
+ case 'readRecent':ux().noteRev=0;ux().life='有效';ux().notesOffset=0;data.noteSearch=null;data.focusNote=0;data.queryNote='';return go('detail')
+ case 'readNote':ux().noteRev=0;data.focusNote=+arg;return go('detail')
+ case 'close':return close()
+ case 'emptyRefresh':return go('home','还没有新的保存记录。请核对工具使用的空间 ID。','info')
+ case 'loadUsage':data.recovered=true;return go('home','用量已恢复。')
+ case 'basis':return evidenceView(key)
+ case 'handoff':ux().handoff=0;ux().selected.handoff=0;return go('handoff')
+ case 'receipt':if(!capabilities(1).read)return go('denied');data.returnInbox=true;scope=1;data.decision=data.decisions[1]||'pending';return go('copy')
+ case 'copySecret':return copy(val('secret'),true)
+ case 'saveSecret':if(page==='pat'&&origin==='connect'){origin='';return go('home','令牌已签发。请在工具中配置令牌和空间 ID。')}return go(page,page==='pat'?'令牌已签发。请保存在工具的安全配置中。':'邀请已创建。请将链接私下发给受邀成员。')
+ case 'commonSpaces':return sourceTransfer(arg)
+ case 'sendInput':return sendInput(arg)
+ case 'readReference':return inspectReference()
+ case 'stopInput':return confirmAction('停止订阅后续资料？','授权仍有效时，后台会继续处理到本次截止位置。已交付的引用保留。','stopInputNow','停止订阅',true)
+ case 'stopInputNow':data.inputStopped=true;return go('records','已停止订阅')
+ case 'useAuto':case 'useFts':$('#note-mode').selectedIndex=key==='useAuto'?0:1;return data.performSearch()
+ case 'findNotes':return data.performSearch()
+ case 'fromScope':return openScopeShare()
+ case 'scopeGrant':return submitScopeShare()
+ case 'manageScopeShare':selectShare(+arg);return go('out')
+ case 'isolate':data.shareOrigin=null;data.newSources=$('#sources').tomselect.items.map(v=>sources.find(i=>sourceLabel(i)===v)).filter(i=>!data.shared.includes(i));data.suggestName='';return editShare(true)
+
+ case 'nextRoles':data.group='t'+person(+arg).team;resetList();go('grants');return editRoles(+arg)
+ case 'retryRoles':editRoles(+arg);if(!$('#r3').checked)$('#r3').click();return
+ case 'theme':{
+ const top=window.scrollY,opened=$('.versions')?.open
+ dark=!dark;document.documentElement.dataset.bsTheme=dark?'dark':'light';go(page)
+ if(opened&&$('.versions'))$('.versions').open=true
+ window.scrollTo(0,top);return
+ }
+ case 'preferences':return uxSettings()
+ case 'enter':role='member';active=true;data.admin=person(0).admin;scope=0;data.only=false;return go(scene==='stale'?'detail':'home')
+ case 'enterToken':if(scene==='unknown')mode='unknown';data.fresh=false;role='deploy';scope=7;data.pins=org?[13,15]:[];data.recent=[];return go(scene==='deployDeep'?'handoff':'home')
+ case 'register':data.fresh=true;data.direct=false;initPeople();data.pins=[];data.token=false;role='member';scope=0;active=true;mode='opened';return go('home','已加入星河研发组。')
+ case 'exit':data.noteSearch=null;data.books={};data.decision='none';data.decisions={};data.hasVisited=false;data.focusNote=0;data.queryNote='';scene='login';active=false;data.admin=false;data.direct=false;data.pending=false;data.pins=[];data.fresh=false;data.independent=false;return go('login','已退出当前浏览器。')
+ case 'didReset':scene==='offline'?go('done'):go('login','密码已更新。请重新登录并为工具签发新令牌。');return
+ case 'extYes':case 'extNo':data.external=key==='extYes'?'已加入星河研发组。':'已拒绝邀请。';return go('external')
+ case 'accept':data.token=false;data.pins=[];data.fresh=true;data.direct=false;initPeople();active=true;scope=0;data.pending=false;return go('home','已加入组织，个人空间已就绪。')
+ case 'reject':return confirmAction('拒绝加入星河研发组？','邀请人可以再次邀请你。','didReject','拒绝',true)
+ case 'didReject':data.pending=false;return go('none','已拒绝邀请。')
+ case 'start':if(scope<0&&['manage','admin','teamAdmin'].includes(scene))return go(org?'admin':'in');if(['denied','record','onlySkill'].includes(scene))return go('membership');return go(member()&&!active?'membership':scope<0?'choose':'home')
+ case 'bootstrap':return popup('开始团队协作','<p>请有部署管理权限的运维人员通过运维接口创建首位管理员邀请。需要组织名称、短名称和受邀邮箱。</p>'+alertBox('只有受邀人设置密码并完成注册，组织才会开立。部署 Token 继续使用原有空间。','info')+row('已收到邀请？','请在独立浏览器窗口中打开邀请链接，或先退出当前部署会话。',btn('退出并核对邀请','bootstrapJoin')))
+ case 'bootstrapJoin':scene='first';role='member';data.admin=true;data.direct=false;return go('code')
+ case 'switch':return switcher()
+ case 'treeBrowse':switcher();setTimeout(()=>$('[data-section=independent]')?.click(),30);return
+ case 'more':if($('#matches'))$('#matches').innerHTML=listScopes(val('find'),true);else switcher();return
+ case 'scope':trail.reset();data.noteSearch=null;data.storyOrigin=null;data.focusNote=0;data.queryNote='';if(!available().includes(Number(arg))){scope=-1;return go('denied')}scope=Number(arg);data.decision=data.decisions[scope]||'pending';selected=groupKey(scope)&&capabilities().manage?scope:managedTargets()[0]||1;return go(['notes','methods','topics','profile','handoff'].includes(page)?page:'home')
+ case 'spaceHome':scope=0;return go('home')
+ case 'pin':data.pins=data.pins.includes(scope)?data.pins.filter(i=>i!==scope):[scope,...data.pins];return go(page)
+ case 'myTeam':return popup(teamLabel(person(0))+' · 团队成员',activePeople().filter(p=>person(0).team>=0&&p.team===person(0).team).map(p=>'<div class="d-flex py-2 align-items-center gap-2">'+avatar(p.name,colors[p.i])+p.name+(p.i===0?'（你）':'')+'</div>').join('')+(admin()?'<hr>'+link('管理团队成员','teamAccess:'+person(0).team):''))
+ case 'spaceInfo':return spaceInfo()
+ case 'connect':return popup('接入工具',row('当前空间',label(scope))+row('Scope ID',scopeId(scope),small('复制','copyScope'))+explain('如何连接？','在工具中配置独立的个人访问令牌和当前 Scope ID。')+actions(primary('为此空间签发 PAT','connectPat'),btn('管理令牌','pat')))
+ case 'copyScope':return copy(scopeId(scope))
+ case 'copyId':return copy('7f32')
+ case 'connectPat':origin='connect';go('pat');return createPat()
+ case 'replacePat':data.token=false;go('pat','已撤销原令牌。');createPat();return
+ case 'editDraft':{
+   createPat()
+   const {issued,profile,days,selection,all}=data.draft
+   $('#tool').value=issued;$('#profile').value=profile;$('#days').value=days
+   $('#choices').tomselect.setValue(selection)
+   $('#resources').selectedIndex=all;$('#resources').onchange()
+   return
+ }
+ case 'createPat':origin='';return createPat()
+ case 'makePat':{
+ let all=$('#resources').selectedIndex,choices=$('#choices').tomselect.items
+ if(!val('tool')||!$('#days').checkValidity()||!val('days')||(!all&&!choices.length))return fail('请检查名称、有效期和所选空间。')
+ data.draft={selection:[...choices],all,issued:val('tool'),resources:all?'全部已授权资源':choices.join('、'),days:val('days'),profile:val('profile')}
+ return popup('再次验证身份',hint('距离上次验证已超过 10 分钟。')+input('当前密码','verify','••••••••••••••••','password','readonly')+hint(esc(data.draft.profile+' · '+data.draft.resources)),'验证并签发','issue')
+ }
+ case 'issue':Object.assign(data,data.draft);data.draft=null;go('pat');return oneTime('保存个人访问令牌','DEMO-NOT-A-CREDENTIAL','关闭后无法再次查看。若丢失，请撤销并重新签发。')
+ case 'revokeToken':case 'revokeIssued':case 'other':return confirmAction('撤销此'+(key==='other'?'会话':'令牌')+'？','对应设备或工具需要重新认证。','revokeOne:'+key,'撤销',true)
+ case 'revokeOne':data[{other:'other',revokeToken:'token',revokeIssued:'issued'}[arg]]=false;return go(page,'已撤销。')
+ case 'allTokens':case 'reauthOthers':return popup(key==='allTokens'?'撤销全部令牌？':'退出其他设备？',input('验证当前密码','verify','••••••••••••••••','password','readonly'),'验证并确认','clear:'+key,true)
+ case 'clear':if(arg==='allTokens'){data.token=false;data.issued=false}else data.other=false;return go(page,'已更新。')
+ case 'change':if(yes('wipe')){data.token=false;data.issued=false}data.other=false;return go('sessions','密码已更改，其他会话已退出。')
+ case 'invite':return popup('邀请成员',input('邮箱','invite',scene==='existing'?'river@example.test':'kai@example.test')+explain('对方如何加入？','新成员通过私下发送的邀请链接设置密码，已有账号登录后确认加入。'),'邀请协作者','sendInvite')
+ case 'sendInvite':if(!val('invite')?.includes('@'))return fail('请核对邮箱。');if(activePeople().some(p=>p.email===val('invite')))return fail('该账号已在组织中。');data.invite=val('invite');go(org?'invites':'membership');if(data.invite==='kai@example.test')return oneTime('私下发送邀请链接','https://example.invalid/dashboard/join#code=DEMO','仅发送给受邀者。此链接用于设置密码并加入组织。');return go(page,'已提交账号邀请。对方登录后可以接受或拒绝。')
+ case 'newProject':case 'newTeam':return popup(key==='newProject'?'创建项目':'创建团队',input('名称','title')+hint(key==='newProject'?'你将成为项目的管理员和贡献者。':'创建后可添加成员并分配角色。'),'创建','createEntity:'+key)
+ case 'star':case 'move':case 'saveTeam':case 'kind':case 'saveKind':case 'remove':case 'removed':case 'createEntity':case 'teamAccess':case 'projectAccess':case 'slice':case 'attach':case 'addRoles':case 'toRoles':case 'toTeam':case 'editRoles':case 'setRoles':case 'clearRoles':return peopleActions(key,arg)
+ case 'newShare':data.shareOrigin=null;return editShare(true)
+ case 'editShare':return editShare(false)
+ case 'saveNew':case 'saveEdit':{
+ const ids=$('#sources').tomselect.items.map(v=>sources.find(i=>sourceLabel(i)===v))
+ if(ids.some(i=>!eligibleSource(i)))return fail('空间权限已变化，请重新选择。')
+ if(!val('name')||(key==='saveNew'&&!ids.length))return fail('请填写名称并选择空间。')
+ if($('#expand')&&!yes('expand'))return fail('请先确认全部受影响的接收方。')
+ if(scene==='lost'){scope=-1;for(const set of Object.values(data.roles))delete set[0];data.pins=[];return go('denied')}
+ if(scene==='version'){scene='out';data.platform=true;return go('out','授权已变化，本次更改未保存。请重新核对接收方。','warning')}
+ if(key==='saveNew')createShare(val('name'),ids)
+ else if(ids.length!==1||ids[0]!==data.quickSource)data.quickSource=null
+ data.justGranted=null;data.inactive=key==='saveNew'?[]:(data.inactive||[]).filter(i=>ids.includes(i));data.shared=ids;return go('out',key==='saveNew'?'已保存共享':ids.length?'共享范围已更新':'共享已暂停')
+ }
+ case 'swapShare':data.shareOrigin=null;data.justGranted=null;selectShare(Number(arg)+1);return go('out')
+ case 'grant':return sourceGrant()
+ case 'doGrant':if(!val('recipient'))return fail('请选择团队或项目。');if(!yes('agree'))return fail('请确认独立留存和加工用途。');let i=Number(val('recipient'));if(scene==='grantChanged'&&i===3){person(0).team=1;data.alternates.forEach(x=>x.platform=false);delete data.roles.t0[0];data.pins=data.pins.filter(n=>n!==3);if(scope===3)scope=0}
+ if(!eligibleForGrant(i)||sentTo().includes(i)){sourceGrant();return fail('团队或项目权限已变化。本次未授权，请重新选择。')}authorizeTarget(i);return go('out',grantNotice(i))
+ case 'revoke':return confirmAction('撤销对'+scopes[arg]+'的授权？',retaining,'removeRecipient:'+arg,'撤销授权',true)
+ case 'removeRecipient':if(data.inboxes[arg]&&data.inboxes[arg].state!=='stopped')data.inboxes[arg].state=null;if(+arg===3&&data.teamSub!=='stopped')data.teamSub=null;if(+arg===1&&data.sub!=='stopped')data.sub='pending';data.justGranted=null;if(+arg>3)data.extraTargets=data.extraTargets.filter(x=>x!==+arg);else data[['','granted','search','platform'][arg]]=false;return go('out','已撤销授权')
+ case 'otherSubscription':return changeOtherSubscription(arg)
+ case 'otherRule':return changeOtherRule(arg)
+ case 'goInbox':if(!managedTargets().includes(+arg))return go('admin','管理权限已变化。','warning');selected=+arg;return go('in')
+ case 'targets':return pickManaged()
+ case 'teamSubscription':return confirmAction(teamLive()?'停止平台团队的订阅？':'订阅到平台团队？',teamLive()?retaining:subscribeTerms,'saveTeamSubscription',teamLive()?'停订':'确认订阅')
+ case 'saveTeamSubscription':if(!managedTargets().includes(3)||!data.platform)return go('in','团队授权已变化。','warning');data.teamSub=teamLive()?'stopped':'manual';return go('in','团队订阅已更新。')
+ case 'target':if(!managedTargets().includes(+arg))return go('in','接收目标已变化。','warning');selected=Number(arg);return go('in')
+ case 'teamAuto':return popup('平台团队 · 自动订阅',input('提供者的成员 ID','provider','7f32')+hint('仅接收此成员明确授权给平台团队的经验。手动停订优先。'),'开启规则','saveTeamRule')
+ case 'saveTeamRule':if(!val('provider'))return fail('请填写成员 ID。');data.teamRule=val('provider');applyTeamRule();return go('in','已设置规则。')
+ case 'endTeamRule':data.teamRule='';if(data.teamSub==='automatic')data.teamSub=null;return go('in','已停用。')
+ case 'subscribe':return confirmAction('订阅到订单服务？',subscribeTerms,'subOn','确认订阅')
+ case 'subOn':data.sub='manual';return go('in','已订阅')
+ case 'unsubscribe':return confirmAction('停止订单服务的订阅？','已有副本保留。恢复订阅需要手动操作。','subOff','停订',true)
+ case 'subOff':data.sub='stopped';return go('in','已手动停订。')
+ case 'auto':return popup('自动订阅到订单服务',input('提供者的成员 ID','provider','7f32')+hint('仅自动订阅该成员授权给订单服务的经验。手动停订优先。')+explain('在哪里找成员 ID？','请提供者在「我的共享」展开「按成员自动订阅」，复制成员 ID。'),'开启自动订阅','enable')
+ case 'enable':if(!val('provider'))return fail('请填写提供者的成员 ID。');data.provider=val('provider');data.rule=true;if(data.provider==='7f32'&&data.sub==='pending'&&data.granted)data.sub='automatic';return go('in','已启用自动订阅')
+ case 'disableRule':return confirmAction('停用自动订阅？','仅依赖此规则的订阅将停止。手动订阅和已有副本保留。','disable','停用',true)
+ case 'disable':data.rule=false;if(data.sub==='automatic')data.sub='pending';return go('in','规则已停用。')
+ case 'scopeMethods':case 'scopeDream':if(!capabilities(1).read||key==='scopeDream'&&!capabilities(1).write)return go('denied');scope=1;data.decision=data.decisions[scope]||'pending';return go(key==='scopeMethods'?'methods':'dream')
+ case 'readLocal':if(['review','handoff'].includes(page))return evidenceView(key);data.storyOrigin=page;return go('story')
+ case 'inspect':return evidenceView(key)
+ case 'profileHead':case 'profileOld':ux().selected.profile=key==='profileOld'?1:0;return go('profile')
+ case 'traceDetail':book().trace=+arg;return go('traceView')
+ case 'healthRefresh':data.health=true;return go('runtime')
+ case 'inspectProcessing':if(!sourceScene())return uxProgress();return popup('空间处理进度',hint(scopes[scope]+' · 按当前空间读取')+row('记忆','已记录消费位置。')+row('画像','处理证据暂时不可用。')+row('经验','已记录消费位置。')+explain('如何判断单条资料的处理结果？','这里显示当前空间各类任务的进度。要核对某份资料参与了哪些生成，请查看原文关联的制品版本。'))
+ case 'begin':return go(arg==='direct'?'generate':'refine')
+ case 'directSubmit':case 'run':return startGeneration(key==='directSubmit')
+ case 'refresh':if(book().running)return addProposal(book().running);return go('runs')
+ case 'viewSkill':return exactSkill(+arg,Number(a.split(':')[2]))
+ case 'originalSkill':return exactSkill(0,3)
+ case 'readVersion':book().history=true;return exactSkill(book().chosen,+arg)
+ case 'compareSkill':book().compare=+arg;book().history=true;go('skillDoc');return $('#skill-versions').scrollIntoView({block:'nearest'})
+ case 'rollbackSkill':return rollbackDialog()
+ case 'commitVersion':return commitVersion()
+ case 'methodNext':case 'methodPrev':book().offset+=key==='methodNext'?2:-2;return go(page)
+ case 'clearMethod':book().q='';book().offset=0;return go(page)
+ case 'processingStatus':return processingStatus()
+ case 'refreshState':data.refreshed=true;return go(page)
+ case 'manualStatus':$('#update-at').textContent='已刷新 · '+new Date().toLocaleTimeString();return
+ case 'material':return inspectRecord(sourceKeys(),+arg)
+ case 'peekItem':return inspectRecord([arg])
+ case 'generatedStory':book().story=+arg;return go('generated')
+ case 'approve':case 'decline':{
+  const x=book().proposal,approve=key==='approve'
+  book().expectedProposal=x
+  return popup(approve?'批准并发布'+methodName(x.family)+'？':'拒绝候选？',esc(x.value.title)+' · 候选 v'+x.version+(approve?'':'<div class="mt-3">'+input('拒绝原因','reject-reason')+'</div>'),approve?'确认发布':'拒绝','decide:'+key,!approve)
+ }
+ case 'openProposal':{
+  data.justDecided=true
+  const b=book(),old=b.runs.splice(+arg,1)[0]
+  b.runs.unshift([b.proposal,data.decision]);b.proposal=old[0];data.decision=data.decisions[scope]=old[1];return go('review')
+ }
+ case 'decide':return decideResult(arg)
+ case 'published':{
+  const x=book().proposal
+  if(x.family==='skill')return exactSkill(x.published.i,x.published.rev)
+  return act('generatedStory:'+x.published.i)
+ }
+ default:return go(key)
+ }
+}
+function snapshot(){return Object.fromEntries(['shared','inactive','shareName','search','platform','granted','sub','copy','teamSub','extraTargets','inboxes','quickSource'].map(k=>[k,data[k]]))}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('.modal [data-do=undoDecision]')){
+   e.stopImmediatePropagation();e.preventDefault();$('.modal [data-do=undoDecision]').click()
+ }
+ if(e.key==='Escape'&&$('.modal .ts-wrapper.dropdown-active')){
+   e.stopImmediatePropagation();e.preventDefault()
+   document.querySelectorAll('.modal select').forEach(s=>s.tomselect?.close())
+ }
+},true)
+document.addEventListener('click',e=>{let b=e.target.closest('[data-do]');if(b&&!b.matches('[data-scope-trigger][aria-controls],.scope-target')){e.preventDefault();if(b.hasAttribute('data-return'))trail.back();else if(b.closest('#dashboard-navigation')&&b.dataset.do==='review'&&!data.fresh&&scope<20&&canReview())go('queue');else act(b.dataset.do)}})
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&$('.dashboard-topbar')&&!$('#scope-switcher')&&!dialog&&canRead()){e.preventDefault();switcher()}
+ if(e.key==='Enter'&&e.target.id==='find')$('#matches .quick')?.click()
+ if(['ArrowDown','ArrowUp'].includes(e.key)&&$('#find')){
+ let buttons=[$('#find'),...document.querySelectorAll('#matches .quick')],i=buttons.indexOf(e.target)
+ if(i>=0){e.preventDefault();buttons[(i+(e.key==='ArrowDown'?1:buttons.length-1))%buttons.length].focus()}
+ }
+})
+</script></body></html>

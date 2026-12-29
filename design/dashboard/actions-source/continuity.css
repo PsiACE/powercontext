@@ -1,0 +1,200 @@
+.ux-copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.85;
+  margin: 10px 0 20px;
+  color: var(--pc-ink);
+}
+.ux-fold {
+  border-block-end: 1px solid var(--pc-line);
+  min-width: 0;
+  font-size: 14px;
+}
+.ux-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 16px 0;
+  list-style: none;
+  color: var(--pc-ink);
+  font-weight: 550;
+}
+.ux-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.ux-fold > summary small {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--pc-soft);
+  margin-left: auto;
+  text-align: right;
+  font-weight: 400;
+}
+.ux-fold > summary svg {
+  flex: none;
+}
+.ux-fold[open] > summary svg {
+  transform: rotate(180deg);
+}
+.ux-fold > div {
+  padding: 2px 0 18px;
+}
+.ux-fold > div > .btn {
+  margin-top: 12px;
+}
+.ux-tools {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  margin: 0 0 20px;
+  flex-wrap: wrap;
+}
+.ux-tools .mb-3,
+.section-heading > .mb-3 {
+  margin: 0 !important;
+  flex: 0 1 190px;
+  min-width: 135px;
+}
+.ux-tools .mb-3:has(input) {
+  flex: 1 1 260px;
+  max-width: 540px;
+}
+.ux-tools :is(input, select) {
+  height: 36px;
+}
+.ux-tools .btn {
+  min-height: 36px;
+}
+.ux-diff {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.ux-embed {
+  border: 1px solid var(--pc-line);
+  border-radius: 12px;
+  width: 100%;
+  min-height: 360px;
+  background: white;
+}
+.ux-guide {
+  max-width: 790px;
+  margin: 0 auto;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.ux-guide h2 {
+  margin: 28px 0 12px;
+  font-size: 20px;
+}
+.ux-guide pre {
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ux-guide table {
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+}
+.ux-history .item {
+  font-size: 14px;
+}
+#note-pages {
+  padding-top: 10px;
+}
+.ux-hit {
+  color: var(--pc-blue) !important;
+}
+#ux-body {
+  font: 14px/1.65 system-ui;
+  resize: vertical;
+}
+#main .reading-bar > .action-row {
+  width: 100%;
+  justify-content: flex-end;
+}
+#main .reading-bar:empty {
+  display: none;
+}
+#main .reading-bar:has(.action-row:empty:only-child) {
+  display: none;
+}
+#main .home-view > .ux-fold {
+  margin-block: 16px;
+}
+#main .home-view > .ux-fold > summary {
+  padding-inline: 4px;
+}
+#main .home-view > .ux-fold > div {
+  padding-inline: 4px;
+}
+@media (max-width: 760px) {
+  .ux-tools {
+    gap: 10px;
+    align-items: end;
+  }
+  .ux-tools .mb-3 {
+    flex: 1 1 110px;
+    min-width: 100px;
+  }
+  .ux-tools .btn,
+  .ux-tools :is(input, select) {
+    height: 40px;
+  }
+  .ux-fold > summary {
+    gap: 6px;
+  }
+  .ux-fold > summary small {
+    max-width: 53%;
+  }
+  .ux-guide {
+    max-width: 100%;
+    min-width: 0;
+  }
+  #main .reading-bar > .action-row {
+    justify-content: flex-start;
+  }
+  #main .home-panel .item {
+    flex-wrap: wrap;
+  }
+  #main .home-panel .item > .flex-fill {
+    min-width: min(155px, 100%);
+  }
+  #main .home-panel .item > .action-row {
+    margin-left: auto;
+  }
+  #main .section-heading {
+    flex-wrap: wrap;
+  }
+}
+
+#workspace .return-bar > .action-row {
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#workspace .return-bar .action-row .btn {
+  margin: 0;
+}
+#workspace .ux-copy {
+  overflow-wrap: anywhere;
+}
+.ux-tools input[type='search'] {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  #workspace .return-bar:has(> .action-row) {
+    flex-wrap: wrap;
+    padding: 6px 0;
+  }
+  #workspace .return-bar:has(.action-row .action-row:not(:empty)) {
+    position: static;
+  }
+  #workspace .return-bar .action-row .action-row {
+    justify-content: flex-end;
+  }
+}

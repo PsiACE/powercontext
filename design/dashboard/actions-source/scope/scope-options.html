@@ -1,0 +1,38 @@
+<!--
+Copyright (c) 2026 OceanBase.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+<div class="scope-picker d-flex align-items-center rounded-3">
+<input type="hidden" id="scope" name="scope" value="{{ scope_descriptor.scope_id if scope_descriptor else '' }}">
+<button type="button" data-scope-trigger hidden aria-haspopup="dialog" aria-controls="scope-switcher"
+        aria-describedby="scope-switch-hint" aria-keyshortcuts="Control+k Meta+k" title="{{ t.scope_switcher }}">
+  <span class="visually-hidden">{{ t.scope_switcher }}</span>
+  <span class="scope-kind" hidden></span>
+  <strong class="text-truncate">{{ scope_descriptor.title if scope_descriptor else t.scope_enter if global_page else t.scope_none }}</strong>
+  <kbd>Ctrl K</kbd>
+</button>
+{% if scope_descriptor %}<button type="button" class="scope-star" hidden data-pin="{{ scope_descriptor.scope_id }}" aria-label="{{ t.scope_pin }}"></button>{% endif %}
+<p class="small mt-2" data-scope-switch-error role="status" hidden></p>
+<span id="scope-switch-hint" class="visually-hidden">{{ t.scope_switch_hint }}</span>
+<script>
+  me().run(component => {
+    window.mountScopeNavigation(component, {{ scope_storage_key|tojson }}, {
+      {% for name in ['scope_pin','scope_unpin','scope_pin_limit','scope_pin_error','scope_personal','scope_team','scope_project','scope_independent','scope_current','scope_none','scope_switch_failed','scope_no_match','scope_list_unavailable','scope_more','scope_locate','scope_find_all','parent_scope','loading','retry'] %}
+      {{ name }}: {{ t[name]|tojson }},
+      {% endfor %}
+    });
+  });
+</script>
+</div>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PowerContext · Dashboard 2.0 · 交互评审</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1b304b;font:14px/1.55 system-ui,sans-serif;background:#e4e9f0;height:100dvh;display:flex;flex-direction:column}header{display:flex;flex-wrap:wrap;align-items:center;background:#10233e;color:#fff;padding:9px 14px;gap:7px}header b{font-size:13px;letter-spacing:.03em;padding-right:6px}button,select,textarea{font:inherit;color:inherit;border:1px solid #ccd6e4;border-radius:6px;background:white;padding:6px 10px;cursor:pointer;max-width:100%}header button,header select{background:#1c3456;border-color:#415572;font-size:13px}header button:hover,header button.on{background:#165ccf}header span{flex:1}main{display:flex;flex:1;min-height:0;justify-content:center}iframe{border:0;background:white;width:100%;height:100%}aside{position:absolute;right:8px;top:68px;max-width:min(370px,95vw);width:370px;max-height:80dvh;overflow:auto;background:white;box-shadow:0 8px 50px #0c204940;border:1px solid #c0cbda;border-radius:10px;padding:18px}textarea{width:100%;cursor:text;resize:vertical}aside h3{margin:0 0 6px}aside article{border-top:1px solid #dce2ec;margin-top:15px;padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}#close{float:right}#save{background:#0059ff;color:white}small{color:#546981}#hint{background:#fff0c5;padding:5px 12px}header a{color:#e0edff;font-size:13px;text-decoration:none;margin:0 4px}header a:hover{text-decoration:underline}
+@media(max-width:820px){header b,header span{display:none}header{padding:6px;gap:4px}header button,header select{font-size:12px;padding:5px}header select{max-width:48%}}
+header{background:#eef1f6;color:#50627b;border-bottom:1px solid #dce2ec;font-size:13px;padding:6px 12px}header select,header button{background:#fff;color:#374966;font-size:12px;padding:5px 7px;border:1px solid #d6deeb}header a{color:#2459b9}header button:hover,header button.on{color:#0049d1;background:#d9e6ff}
+@media(max-width:680px){header{padding:5px;gap:4px}header select{max-width:47%}header a{font-size:11px}}
+#actor-preview:not([hidden]){display:flex;align-items:center;gap:6px;font-size:12px;min-width:0}
+#actor{color:#164bad;max-width:176px;min-width:0;background:#f3f8ff;border-color:#b9cff1}
+#actor-preview.previewing #actor{background:#e5efff}
+#actor:disabled{opacity:.55}
+@media(max-width:1150px){header b{display:none}}
+@media(max-width:980px){#actor-preview{order:10;width:100%;border-top:1px solid #dce2ec;padding-top:5px}#actor{flex:1;max-width:none}}
+</style>
+<header><b>2.0 设计 · 模拟数据</b><select id="scene" aria-label="评审场景"></select><select id="stack" aria-label="交付组合"><option value="F">全部合入</option><option value="A">仅 #3455</option><option value="S">#3455 + #3569</option><option value="W">#3455 + 组织与工作区</option></select><button id="again">重置场景</button><div id="actor-preview" hidden><label for="actor">成员视角</label><select id="actor"></select><button id="leave-preview" hidden>返回管理视角</button></div><span></span><button id="mobile">390 px</button><button id="mark">＋ 标注</button><button id="notes">批注</button><a href="actions-review.html" target="_blank">评审稿 ↗</a><a href="dashboard-coverage.html" target="_blank">覆盖表 ↗</a></header>
+<div id="hint" hidden>点选界面中的元素，再填写批注。再次点击「标注」取消。</div>
+<main><iframe title="PowerContext 设计稿"></iframe></main>
+<aside hidden><button id="close">关闭</button><h3>评审批注</h3><div id="anchor"></div><textarea rows="3" placeholder="记录问题或期望行为" aria-label="批注"></textarea><button id="save">保存</button> <button id="export">导出 Markdown</button><p><small id="storage">仅保存在此浏览器。可导出后发回本会话。</small></p><div id="list"></div></aside>
+<script>
+const q=s=>document.querySelector(s), f=q('iframe'),scene=q('#scene'),stack=q('#stack'),panel=q('aside')
+const groups={
+'存量 · 目录与阅读':[['experienceHistory','B48 经验历史'],['replaceReview','B49 替换已有目标'],['unknownReview','B50 缺少历史基线'],['handList','B01 交接目录'],['handVersion','B02 查看交接修订'],['handError','B03 下载失败恢复'],['topicList','B04 主题搜索'],['topicRead','B05 主题阅读与恢复'],['noteState','B06 记忆生命周期']],
+'存量 · 画像与提示词':[['profileRun','B07 画像生成待审'],['profileReady','B08 直接保存画像'],['profileQuiet','B09 画像无变化'],['profileFailed','B10 画像生成失败'],['profileReview','B11 审核画像'],['promptEdit','B12 自定义画像指导'],['promptConflict','B13 提示词并发更新']],
+'存量 · 审核与加工':[['reviewList','B14 审核目录'],['tagReview','B15 调整标签'],['draftChange','B16 修改候选'],['editConflict','B17 候选冲突'],['pastReview','B18 历史审核'],['runList','B19 运行历史'],['runPart','B20 部分失败'],['sourceGroups','B21 来源与关联'],['sourceBlocked','B22 主题阻塞'],['sourceLost','B23 原文读取失败'],['sourceOutcome','B24 操作结果']],
+'存量 · 扩展与宿主':[['diagnosticIssue','B25 无效回执'],['pluginList','B26 插件入口'],['pluginDown','B27 插件加载失败'],['bridge','B28 DSH选择会话'],['bridgeMissing','B29 DSH会话失效'],['bridgeDisabled','B30 DSH未启用']],
+'存量 · 访问与偏好':[['bridgeSession','B31 DSH指定会话'],['deployDeep','B32 部署登录回跳'],['deployChanged','B33 部署令牌轮换'],['entryPaged','B34 无默认空间'],['entryLost','B35 失效深链'],['servicePage','B36 运行时状态']],
+'存量 · 用量与其他状态':[['langSettings','B37 显示偏好'],['usagePeriod','B38 逐日用量'],['oldInstruction','B39 历史技能'],['longInstruction','B40 长指令'],['batchMore','B41 分页选材'],['batchOff','B42 生成未启用'],['methodFailure','B43 经验搜索失败'],['scopeExpired','B44 目录游标失效'],['noteVersion','B45 记忆精确修订'],['usagePartial','B46 用量不完整'],['guideFull','B47 观测指南']],
+
+'角色与权限':[['roleLab','W32 项目成员视角'],['teamLab','W33 团队成员视角']],
+'返回与定位':[['pathSkill','N01 搜索后阅读技能'],['pathSearch','N02 同名团队定位'],['pathReceipt','N03 从订阅查看副本'],['pathHome','N04 从概览打开记忆']],
+'信息与反馈':[['focusShare','S28 共享详情'],['focusGrant','S29 选择后的授权确认'],['focusRenew','S30 恢复空间共享'],['focusPartial','S31 部分空间暂停共享'],['focusPause','S32 全部来源暂停'],['focusSaved','S33 轻量保存反馈'],['focusRoles','W31 仅管理权限预览'],['focusHelp','K15 按需展开生成说明'],['focusPat','A30 全部资源授权提醒']],
+'技能与审核':[['skills','K01 技能目录'],['skillDetail','K02 阅读技能'],['skillHistory','K03 修订比较与恢复'],['skillConflict','K04 恢复时版本变化'],['materialError','K05 部分材料不可读'],['skillProcess','K06 版本与处理结果'],['statusError','K07 处理记录不可用'],['skillReader','K08 只读技能'],['skillDirect','K09 直接生成技能'],['skillDream','K10 项目副本提炼技能'],['skillPublished','K11 审核后打开保存版本'],['noChange','K12 无新增候选'],['generationTimeout','K13 生成结果待确认'],['onlySkill','K14 仅授权单条技能']],
+'资料与排查':[['unsupportedMode','R07 搜索模式不可用'],['records','R01 来源与处理'],['profile','R02 画像与修订'],['diagnostics','R03 诊断与阶段'],['prompts','R04 提示词查看'],['runtime','R05 运行时检查'],['observability','R06 观测指南']],
+'团队与授权':[['teamSearch','W28 查找团队'],['reassign','W29 检索换队目标'],['grantTeam','S21 授权给所在团队'],['teamUnread','S22 团队成员不能阅读'],['grantChanged','S23 提交时换队'],['teamTargets','S24 管理目标检索'],['unassignedTeam','S25 未分配团队'],['moreTeams','S26 空页继续查找'],['teamError','S27 查询失败重试'],['roleFinder','W30 查找团队成员 · 提案']],
+'布局与阅读':[['homeTop','L01 首页概览'],['usage','L02 参考内容对比'],['longer','L03 参考内容增加'],['missingUsage','L04 无可比记录'],['versions','L05 记忆与修订'],['localRead','L06 经验阅读'],['handoff','L07 交接详情'],['related','L08 核对关联材料'],['sampleToken','L09 长表单 · PAT']],
+'2.0 空间与导航':[['owner','D01 多角色首页'],['starlight','D02 深层独立空间'],['projectHome','D03 项目首页'],['readNote','D04 阅读与目录'],['toolMenu','D05 更多工具'],['evening','D06 深色首页'],['quickReview','D07 就地核对候选'],['withoutHandoff','D08 没有交接时']],
+'沿任务体验':[['onboard','A29 首次接入工具'],['baseline','W24 首页 · 指南顺序示意'],['issueHome','W25 局部故障 · 保留阅读'],['teamFollow','W26 换队后分配角色'],['limited','W27 角色部分生效'],['oneGroup','S18 单独授权新增空间'],['afterSub','S19 订阅后的项目'],['received','S20 已有交付回执']],
+'快捷入口':[['menu','A28 右上角 · 账号菜单'],['tree','W11 独立空间 · 深层定位'],['lookup','W12 同名搜索 · 定位'],['favorites','W13 全部星标'],['browse','W14 工作区'],['orgMember','W15 成员操作'],['teams','W16 团队列表'],['teamEdit','W17 团队成员与权限'],['teamAdd','W18 添加团队成员'],['projects','W19 项目列表'],['addAccess','W20 修改项目角色'],['invites','W21 邀请列表'],['teamRoster','W22 团队成员视角'],['teamAdmin','W23 团队管理 · 仅管理']],
+'登录与恢复':[['login','A01 成员登录'],['solo','A02 未开组织 · 部署 Token'],['local','A03 本地免认证'],['first','A04 首位管理员兑换'],['join','A05 新人受邀注册'],['pending','A06 已有账号待确认'],['none','A07 尚未加入组织'],['reset','A08 密码恢复'],['stale','A09 会话过期 · 精确返回'],['operator','A10 组织已开 · 部署运维'],['external','A11 外部身份受邀'],['unknown','A12 开立状态未知'],['invalid','A13 邀请无效'],['rotate','A14 部署 Token 已轮换'],['denied','A15 明确目标已失权'],['record','A16 仅单条记录可读'],['empty','A17 无默认空间'],['throttle','A18 登录限流'],['security','A19 浏览器会话'],['pat','A20 工具接入 · PAT'],['offline','A21 仅恢复页可用'],['invite','A22 邀请新账号'],['existing','A23 邀请已有账号'],['wrong','A24 登录失败'],['unavailable','A25 认证服务不可用'],['retry','A26 成员状态不可用'],['restore','A27 PAT 回包丢失']],
+'日常与管理':[['home','W01 个人首页'],['picker','W02 查找空间'],['project','W03 项目 · 贡献者'],['org','W04 组织管理员'],['grants','W05 项目权限'],['team','W06 我的团队'],['admin','W07 仅管理'],['viewer','W08 项目 · 只读'],['removed','W09 被移出后登录'],['conflict','W10 换队时成员变化']],
+'扩展概念 · 未开放':[['commonInput','X01 概念 · 来源记录'],['inputDetail','X03 概念 · 单条交付'],['inputError','X04 概念 · 部分交付'],['inputFeed','X05 概念 · 分发后续资料'],['inputReceipt','X06 概念 · 引用与停订'],['otherFamily','X02 概念 · 分类型授权']],
+'共享和接收':[['scopeShare','S34 从个人空间共享'],['scopeExisting','S35 已授权与可选目标'],['noDestination','S36 暂无可选团队或项目'],['scopePick','S37 直接选择目标空间'],['shareRetry','S38 仅重试目标授权'],['out','S01 我的共享'],['new','S02 选择多个空间'],['consent','S03 已选订单服务 · 待授权'],['expand','S04 扩大共享范围'],['in','S05 接收订阅'],['rule','S06 成员预订阅'],['stop','S07 停订优先'],['manage','S08 只管理订阅'],['worker','S09 未配置拉取服务'],['copy','S10 副本与回执'],['dream','S11 选择经验'],['running','S12 Dream 运行'],['review','S13 审核候选'],['lost','S14 提交时失权'],['version','S15 授权已更新'],['targets','S16 切换接收空间'],['reader','S17 可管理和阅读 · 不可写入']]
+}
+for(const [label,entries] of Object.entries(groups)){let g=document.createElement('optgroup');g.label=label;for(const [id,name] of entries)g.append(new Option(name,id));scene.append(g)}
+scene.value='homeTop'
+let notes=[],where='',marking=false,narrow=false
+try{notes=JSON.parse(localStorage.getItem('pc-actions-annotations')||'[]')}catch{}
+function renderList(){
+ q('#notes').textContent='批注 '+notes.length
+ q('#list').replaceChildren()
+ notes.forEach((n,i)=>{let a=document.createElement('article'),b=document.createElement('button');b.textContent='移除';b.onclick=()=>{notes.splice(i,1);persist()};a.textContent=n.where+'\n'+n.text+'\n';a.append(b);q('#list').append(a)})
+}
+function persist(){try{localStorage.setItem('pc-actions-annotations',JSON.stringify(notes))}catch{q('#storage').textContent='浏览器不允许本地保存，关闭前请导出。'}renderList()}
+function mark(v){marking=v;q('#hint').hidden=!v;q('#mark').classList.toggle('on',v);f.contentDocument?.body?.classList.toggle('marking',v)}
+function openNote(anchor='整页'){mark(false);where=[scene.selectedOptions[0].text,stack.selectedOptions[0].text,f.contentWindow.current?.(),f.clientWidth+' px',anchor].join(' / ');q('#anchor').textContent=where;panel.hidden=false;q('textarea').focus()}
+q('#notes').onclick=()=>openNote()
+q('#close').onclick=()=>panel.hidden=true
+q('#mark').onclick=()=>{panel.hidden=true;mark(!marking)}
+q('#save').onclick=()=>{let t=q('textarea');if(!t.value.trim())return;notes.unshift({where,text:t.value.trim()});t.value='';persist();panel.hidden=true}
+q('#export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([notes.map(n=>'## '+n.where+'\n\n'+n.text).join('\n\n')],{type:'text/markdown'}));a.download='dashboard-notes.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+q('#mobile').onclick=()=>{narrow=!narrow;f.style.maxWidth=narrow?'390px':'100%';q('#mobile').textContent=narrow?'全宽':'390 px'}
+function start(adapt){
+ let id=scene.value
+ if(adapt&&stack.value!=='F'){
+ if(['owner','starlight','projectHome'].includes(id))stack.value='F'
+ if(['S'].includes(scene.selectedOptions[0].text[0])&&stack.value!=='S')stack.value='S'
+ if((scene.selectedOptions[0].text.startsWith('W')&&!['home','picker'].includes(id))&&stack.value!=='W')stack.value='W'
+ }
+ if(!adapt&&['owner','starlight','projectHome'].includes(id)&&stack.value!=='F')scene.value='home'
+ if(!adapt&&((scene.selectedOptions[0].text.startsWith('S')&&!['S','F'].includes(stack.value))||((scene.selectedOptions[0].text.startsWith('W')&&!['home','picker'].includes(id))&&!['W','F'].includes(stack.value))))scene.value='home'
+ panel.hidden=true;mark(false)
+ history.replaceState(null,'','#'+scene.value+'-'+stack.value)
+ f.contentWindow.setup(scene.value,stack.value)
+}
+let [id,stage]=location.hash.slice(1).split('-')
+if(Array.from(scene.options).some(o=>o.value===id))scene.value=id
+if(['A','S','W','F'].includes(stage))stack.value=stage
+f.onload=()=>{
+ let d=f.contentDocument
+ d.addEventListener('click',e=>{if(!marking)return;e.preventDefault();e.stopImmediatePropagation();let t=e.target.closest('button,a,label,h1,h2,h3,summary,li,input,td,wa-tree-item,.item')||e.target;openNote((t.getAttribute('aria-label')||t.innerText||t.id||t.tagName).trim().slice(0,55))},true)
+ q('#actor').onchange=e=>{mark(false);panel.hidden=true;f.contentWindow.switchActor(e.target.value)}
+ q('#leave-preview').onclick=()=>{mark(false);panel.hidden=true;f.contentWindow.switchActor('')}
+ scene.onchange=()=>start(true);stack.onchange=()=>start(false);q('#again').onclick=()=>start(true);start(true)
+}
+renderList()
+f.srcdoc=PRODUCT_SOURCE
+</script></html>

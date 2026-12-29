@@ -1,0 +1,65 @@
+<!--
+Copyright (c) 2026 OceanBase.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
+{% from "macros.html" import icon with context %}
+<aside class="navbar navbar-vertical navbar-expand-lg" aria-label="{{ t.navigation }}">
+  <style>
+    [data-bs-theme="dark"] me .nav-symbol img { filter: invert(1); }
+  </style>
+  <div class="container-fluid">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#dashboard-navigation" aria-controls="dashboard-navigation" aria-expanded="false" aria-label="{{ t.navigation }}"><span class="navbar-toggler-icon"></span></button>
+    <a class="navbar-brand" href="{{ link('home') }}">{% include 'components/brand.html' %}</a>
+    <div class="collapse d-lg-flex flex-column flex-fill w-100" id="dashboard-navigation">
+    <div class="nav-scroll">
+    <ul class="navbar-nav w-100" aria-label="{{ t.navigation }}">
+      {% for group, items in [('', ['home']), ('nav_content', ['notes', 'topics', 'methods', 'profile']), ('nav_work', ['review', 'handoff']), ('nav_runtime', ['source_records', 'dream_records']), ('nav_observation', ['usage_resources', 'context-diagnostics'] + deployment_pages|list), ('nav_configuration', ['prompts'])] %}
+      {% if group %}
+      <li class="nav-group">
+        <details {% if group in ['nav_content','nav_work'] or page in items or parent_page in items or (group == 'nav_runtime' and page == 'processing') or (group == 'nav_observation' and page == 'usage') %}open{% endif %}>
+          <summary>{{ t[group] }}</summary>
+          <ul class="list-unstyled m-0">
+      {% endif %}
+      {% for item in items %}
+      {% set processing_entry = {'source_records':'sources','dream_records':'dreams'}.get(item) %}
+      {% set active = (page == 'processing' and processing_kind == processing_entry) if processing_entry else page == ('usage' if item == 'usage_resources' else item) or parent_page == item %}
+      <li class="nav-item {% if not group %}nav-item-root{% endif %} {% if active %}active{% endif %}">
+        <a href="{{ link('usage', view='resources', lang=language) if item == 'usage_resources' else link('processing', record_type=processing_entry, source_id=none, artifact_family=none, processing_artifacts_cursor=none, processing_artifacts_history=none, run_id=none, run_status=none, processing_sources_cursor=none, processing_sources_history=none, processing_runs_cursor=none, processing_runs_history=none) if processing_entry else link(item) }}" class="nav-link {% if active %}active{% endif %}" {% if active %}aria-current="page"{% endif %}>
+        {{ icon(item) }}<span class="nav-link-title">{{ t.processing_dream_tab if item == 'dream_records' else t.processing_sources_title if item == 'source_records' else t[item] }}</span>
+      </a></li>
+      {% endfor %}
+      {% if group %}</ul></details></li>{% endif %}
+      {% endfor %}
+      {% if plugin_pages %}<li class="nav-group"><details {% if plugin_page %}open{% endif %}><summary>{{ t.nav_plugins }}</summary><ul class="list-unstyled m-0">{% endif %}
+      {% for item in plugin_pages %}
+      {% set active = plugin_page and plugin_page.name == item.name %}
+      <li class="nav-item {% if active %}active{% endif %}"><a href="{{ item.path }}?{{ {'scope': scope or '', 'lang': language, 'period': period}|urlencode }}" class="nav-link {% if active %}active{% endif %}" {% if active %}aria-current="page"{% endif %}>
+        {{ icon('plugin') }}<span class="nav-link-title">{{ item.title }}</span>
+      </a></li>
+      {% endfor %}
+      {% if plugin_pages %}</ul></details></li>{% endif %}
+    </ul>
+    </div>
+    {% if not record_only %}
+    <details class="scope-hub nav-group" hidden open>
+      <summary>{{ t.scope_pinned }} <span class="ms-1 small"></span>
+        <button type="button" class="btn btn-sm btn-ghost-secondary" data-all-pins hidden aria-label="{{ t.scope_all_pins }}" title="{{ t.scope_all_pins }}">•••</button>
+      </summary>
+      <div data-scope-pins></div>
+    </details>
+    {% endif %}
+    </div>
+  </div>
+</aside>

@@ -1,0 +1,4934 @@
+[
+  {
+    "scene": "commonInput",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 36,
+        "width": 110,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "sourceText",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 36,
+        "width": 110,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "viewSkill:0:3",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 36,
+        "width": 110,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "inputDetail",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 36,
+        "width": 110,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "sendInput:order",
+        "height": 36,
+        "width": 110,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "inputError",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 36,
+        "width": 110,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "sendInput:order",
+        "height": 36,
+        "width": 110,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "scopePick",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 36,
+        "width": 132,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 36,
+        "width": 36,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "scopeGrant",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "out",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 36,
+        "width": 146,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:1",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "grantTeam",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 36,
+        "width": 124,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:0",
+        "height": 32,
+        "width": 48,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:1",
+        "height": 32,
+        "width": 48,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:2",
+        "height": 32,
+        "width": 48,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "doGrant",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "new",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 36,
+        "width": 146,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:1",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "saveNew",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "org",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "invite",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:0",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:1",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 周溪",
+        "height": 36,
+        "width": 36,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:2",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 苏遥",
+        "height": 36,
+        "width": 36,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:3",
+        "height": 36,
+        "width": 90,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 陈言",
+        "height": 36,
+        "width": 36,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:4",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 方旻",
+        "height": 36,
+        "width": 36,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:back",
+        "height": 32,
+        "width": 61,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:next",
+        "height": 32,
+        "width": 61,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "grants",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "addRoles",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:1",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:2",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:3",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:4",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:5",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:back",
+        "height": 32,
+        "width": 61,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:next",
+        "height": 32,
+        "width": 61,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "skills",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "begin:dream",
+        "height": 36,
+        "width": 127.515625,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "begin:direct",
+        "height": 36,
+        "width": 132,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "skillDetail",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "compareSkill:2",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "compareSkill:1",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "login",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "theme",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "enter",
+        "height": 36,
+        "width": 318,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "enterToken",
+        "height": 36,
+        "width": 318,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "readNote",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "findNotes",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:notePage:3",
+        "height": 36,
+        "width": 68,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "expand",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 36,
+        "width": 146,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:1",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "saveEdit",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "consent",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 36,
+        "width": 146,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:0",
+        "height": 32,
+        "width": 48,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:1",
+        "height": 32,
+        "width": 48,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:2",
+        "height": 32,
+        "width": 48,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "doGrant",
+        "height": 36,
+        "width": 124,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "scopeExisting",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 36,
+        "width": 132,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 36,
+        "width": 36,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "scopeGrant",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "owner",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 36,
+        "width": 132,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 36,
+        "width": 36,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "local",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "handoff",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "pat",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "createPat",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revokeToken",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "manage",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "targets",
+        "height": 36,
+        "width": 124,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "subscribe",
+        "height": 36,
+        "width": 124,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "auto",
+        "height": 36,
+        "width": 141.8125,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "in",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "targets",
+        "height": 36,
+        "width": 124,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "subscribe",
+        "height": 36,
+        "width": 124,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "auto",
+        "height": 36,
+        "width": 141.8125,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "projectHome",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "projectAccess:0",
+        "height": 36,
+        "width": 118,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "goInbox:1",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 36,
+        "width": 36,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "teamSearch",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "newTeam",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:0",
+        "height": 36,
+        "width": 118,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:1",
+        "height": 36,
+        "width": 118,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:2",
+        "height": 36,
+        "width": 118,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:3",
+        "height": 36,
+        "width": 118,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "groupPrev",
+        "height": 32,
+        "width": 61,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "groupNext",
+        "height": 32,
+        "width": 61,
+        "size": 13,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "teamAdmin",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "teamAccess:0",
+        "height": 36,
+        "width": 118,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "goInbox:3",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "onlySkill",
+    "width": 1280,
+    "controls": [],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "review",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "ux:edit",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "decline",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "approve",
+        "height": 36,
+        "width": 96,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "evening",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 36,
+        "width": 132,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 36,
+        "width": 36,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 36,
+        "width": 104,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 36,
+        "width": 82,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "received",
+    "width": 1280,
+    "controls": [
+      {
+        "action": "targets",
+        "height": 36,
+        "width": 124,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "unsubscribe",
+        "height": 36,
+        "width": 54,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "scopeDream",
+        "height": 36,
+        "width": 161.515625,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "auto",
+        "height": 36,
+        "width": 141.8125,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "commonInput",
+    "width": 390,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 40,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "sourceText",
+    "width": 390,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 40,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "viewSkill:0:3",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "inputDetail",
+    "width": 390,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 40,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "sendInput:order",
+        "height": 44,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "inputError",
+    "width": 390,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 40,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "sendInput:order",
+        "height": 44,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "scopePick",
+    "width": 390,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "scopeGrant",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "out",
+    "width": 390,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 142,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:1",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "grantTeam",
+    "width": 390,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:0",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:1",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:2",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "doGrant",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "new",
+    "width": 390,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 142,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:1",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "saveNew",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "org",
+    "width": 390,
+    "controls": [
+      {
+        "action": "invite",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:0",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:1",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 周溪",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:2",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 苏遥",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:3",
+        "height": 40,
+        "width": 86,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 陈言",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:4",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 方旻",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:back",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:next",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "grants",
+    "width": 390,
+    "controls": [
+      {
+        "action": "addRoles",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:1",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:3",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:4",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:5",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:back",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:next",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "skills",
+    "width": 390,
+    "controls": [
+      {
+        "action": "begin:dream",
+        "height": 40,
+        "width": 123.515625,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "begin:direct",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "skillDetail",
+    "width": 390,
+    "controls": [
+      {
+        "action": "compareSkill:2",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "compareSkill:1",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "login",
+    "width": 390,
+    "controls": [
+      {
+        "action": "theme",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "enter",
+        "height": 44,
+        "width": 332,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "enterToken",
+        "height": 44,
+        "width": 332,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "readNote",
+    "width": 390,
+    "controls": [
+      {
+        "action": "findNotes",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:notePage:3",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "expand",
+    "width": 390,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 142,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:1",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "saveEdit",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "consent",
+    "width": 390,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 142,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:0",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:1",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:2",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "doGrant",
+        "height": 44,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "scopeExisting",
+    "width": 390,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "scopeGrant",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "owner",
+    "width": 390,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "local",
+    "width": 390,
+    "controls": [
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "pat",
+    "width": 390,
+    "controls": [
+      {
+        "action": "createPat",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revokeToken",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "manage",
+    "width": 390,
+    "controls": [
+      {
+        "action": "targets",
+        "height": 40,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "subscribe",
+        "height": 40,
+        "width": 324,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "auto",
+        "height": 40,
+        "width": 137.8125,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "in",
+    "width": 390,
+    "controls": [
+      {
+        "action": "targets",
+        "height": 40,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "subscribe",
+        "height": 40,
+        "width": 324,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "auto",
+        "height": 40,
+        "width": 137.8125,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "projectHome",
+    "width": 390,
+    "controls": [
+      {
+        "action": "projectAccess:0",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "goInbox:1",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "teamSearch",
+    "width": 390,
+    "controls": [
+      {
+        "action": "newTeam",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:0",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:1",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:2",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:3",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "groupPrev",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "groupNext",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "teamAdmin",
+    "width": 390,
+    "controls": [
+      {
+        "action": "teamAccess:0",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "goInbox:3",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "onlySkill",
+    "width": 390,
+    "controls": [],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "review",
+    "width": 390,
+    "controls": [
+      {
+        "action": "ux:edit",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "decline",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "approve",
+        "height": 40,
+        "width": 92,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "evening",
+    "width": 390,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "received",
+    "width": 390,
+    "controls": [
+      {
+        "action": "targets",
+        "height": 40,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "unsubscribe",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "scopeDream",
+        "height": 40,
+        "width": 157.515625,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "auto",
+        "height": 40,
+        "width": 137.8125,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "commonInput",
+    "width": 320,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 40,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "sourceText",
+    "width": 320,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 40,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "viewSkill:0:3",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "inputDetail",
+    "width": 320,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 40,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "sendInput:order",
+        "height": 44,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "inputError",
+    "width": 320,
+    "controls": [
+      {
+        "action": "commonSpaces:feed",
+        "height": 40,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:order",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "commonSpaces:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "peekItem:trace",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "inspectProcessing",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "sendInput:order",
+        "height": 44,
+        "width": 106,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "scopePick",
+    "width": 320,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "scopeGrant",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "out",
+    "width": 320,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 142,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:1",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "grantTeam",
+    "width": 320,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:0",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:1",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:2",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "doGrant",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "new",
+    "width": 320,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 142,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:1",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "saveNew",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "org",
+    "width": 320,
+    "controls": [
+      {
+        "action": "invite",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:0",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:1",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 周溪",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:2",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 苏遥",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:3",
+        "height": 40,
+        "width": 86,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 陈言",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "move:4",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "更多操作 · 方旻",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:back",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:next",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "grants",
+    "width": 320,
+    "controls": [
+      {
+        "action": "addRoles",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:1",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:3",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:4",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editRoles:5",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:back",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "slice:next",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "skills",
+    "width": 320,
+    "controls": [
+      {
+        "action": "begin:dream",
+        "height": 40,
+        "width": 123.515625,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "begin:direct",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "skillDetail",
+    "width": 320,
+    "controls": [
+      {
+        "action": "compareSkill:2",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "compareSkill:1",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "login",
+    "width": 320,
+    "controls": [
+      {
+        "action": "theme",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "enter",
+        "height": 44,
+        "width": 262,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "enterToken",
+        "height": 44,
+        "width": 262,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "readNote",
+    "width": 320,
+    "controls": [
+      {
+        "action": "findNotes",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:notePage:3",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "24px"
+  },
+  {
+    "scene": "expand",
+    "width": 320,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 142,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:1",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "saveEdit",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "consent",
+    "width": 320,
+    "controls": [
+      {
+        "action": "newShare",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "editShare",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "grant",
+        "height": 40,
+        "width": 142,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revoke:2",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "copyId",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:0",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:1",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "filterDest:2",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "doGrant",
+        "height": 44,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "scopeExisting",
+    "width": 320,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "close",
+        "height": 44,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      },
+      {
+        "action": "scopeGrant",
+        "height": 44,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": true,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "owner",
+    "width": 320,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "local",
+    "width": 320,
+    "controls": [
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "pat",
+    "width": 320,
+    "controls": [
+      {
+        "action": "createPat",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "revokeToken",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "manage",
+    "width": 320,
+    "controls": [
+      {
+        "action": "targets",
+        "height": 40,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "subscribe",
+        "height": 40,
+        "width": 262,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "auto",
+        "height": 40,
+        "width": 137.8125,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "in",
+    "width": 320,
+    "controls": [
+      {
+        "action": "targets",
+        "height": 40,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "subscribe",
+        "height": 40,
+        "width": 262,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "auto",
+        "height": 40,
+        "width": 137.8125,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "projectHome",
+    "width": 320,
+    "controls": [
+      {
+        "action": "projectAccess:0",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "goInbox:1",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "teamSearch",
+    "width": 320,
+    "controls": [
+      {
+        "action": "newTeam",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:0",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:1",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:2",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "teamAccess:3",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "groupPrev",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "groupNext",
+        "height": 40,
+        "width": 64,
+        "size": 14,
+        "tool": true,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "teamAdmin",
+    "width": 320,
+    "controls": [
+      {
+        "action": "teamAccess:0",
+        "height": 40,
+        "width": 114,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "goInbox:3",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "onlySkill",
+    "width": 320,
+    "controls": [],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "review",
+    "width": 320,
+    "controls": [
+      {
+        "action": "ux:edit",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "decline",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "approve",
+        "height": 40,
+        "width": 92,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "evening",
+    "width": 320,
+    "controls": [
+      {
+        "action": "fromScope",
+        "height": 40,
+        "width": 128,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "spaceInfo",
+        "height": 40,
+        "width": 40,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "handoff",
+        "height": 40,
+        "width": 100,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "records",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "ux:outcomes",
+        "height": 40,
+        "width": 78,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  },
+  {
+    "scene": "received",
+    "width": 320,
+    "controls": [
+      {
+        "action": "targets",
+        "height": 40,
+        "width": 120,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "unsubscribe",
+        "height": 40,
+        "width": 50,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "scopeDream",
+        "height": 40,
+        "width": 157.515625,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      },
+      {
+        "action": "auto",
+        "height": 40,
+        "width": 137.8125,
+        "size": 14,
+        "tool": false,
+        "footer": false,
+        "clipped": false
+      }
+    ],
+    "overflow": false,
+    "title": "22px"
+  }
+]

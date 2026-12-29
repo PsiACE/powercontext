@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN" data-bs-theme="light">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerContext · 字体与操作规范</title>
+<link rel="stylesheet" href="../../src/powercontext/server/dashboard/static/vendor/tabler.min.css">
+<link rel="stylesheet" href="actions-source/design.css">
+<link rel="stylesheet" href="actions-source/standards.css">
+<style>
+main{max-width:1040px;margin:auto;padding:24px clamp(16px,4vw,52px) 56px}
+header,.pair,.group,.sample{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:20px;border-bottom:1px solid var(--pc-line)}
+header b{font-size:16px}
+section{margin-top:32px}
+h1{font-size:var(--pc-type-page);line-height:var(--pc-page-leading);margin:0 0 8px;font-weight:650}
+h2{font-size:var(--pc-type-section);line-height:24px;font-weight:600}
+p{line-height:1.75}
+small,.muted,.measure{font-size:var(--pc-type-meta);color:var(--pc-soft)}
+.measure{font-variant-numeric:tabular-nums}
+.example{border:1px solid var(--pc-line);border-radius:12px;padding:0 20px}
+.sample{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:16px;padding:16px 0}
+.sample+.sample,.group+.group{border-top:1px solid var(--pc-line)}
+.sample>:last-child{text-align:right}
+.group{padding:18px 0;justify-content:space-between;gap:12px}
+.group small{display:block;margin-top:4px}
+.guide-modal{font-size:var(--pc-type-dialog);line-height:26px;font-weight:600}
+.guide-section{font-size:var(--pc-type-section);line-height:24px;font-weight:600}
+.guide-reading{font-size:var(--pc-type-reading);line-height:1.85}
+.guide-page{font-size:var(--pc-type-page);line-height:var(--pc-page-leading);font-weight:650}
+.foot{--pc-button-height:var(--pc-footer-height)}
+a.btn{white-space:normal}
+@media (max-width:650px){.sample{grid-template-columns:1fr auto;gap:6px}.sample>:nth-child(2){grid-row:2;grid-column:1/-1}.example{padding:0 14px}.pair{justify-content:flex-end;flex:1}.group>div:first-child{width:100%}}
+</style>
+<body id="app"><main>
+<header><b>PowerContext　 /　 Dashboard</b><div class="pair"><a href="actions-review.html#ui-standards">设计评审</a><button class="btn pc-action" id="theme">深色模式</button></div></header>
+<section><h1>字体与操作规范</h1>
+<p>字号跟随信息层级，按钮尺寸跟随操作位置。同行按钮统一字号、字重、内边距和高度，强调程度由颜色与边框表达。</p>
+<div class="muted">沿用 Tabler 系统字体。下方标注来自当前窗口的实际渲染，单位为 px。调整窗口宽度可对照移动端。</div></section>
+<section><h2>文字层级</h2><div class="example">
+<div class="sample"><span class="guide-page">来源记录</span><span>页面标题</span><span class="measure"></span></div>
+<div class="sample"><span class="guide-modal">共享单条资料</span><span>弹窗标题</span><span class="measure"></span></div>
+<div class="sample"><span class="guide-section">已保存资料</span><span>分区标题</span><span class="measure"></span></div>
+<div class="sample"><span class="guide-reading">核对订单回放结果</span><span>原文与长文阅读</span><span class="measure"></span></div>
+<div class="sample"><span style="line-height:20px">订单回放记录</span><span>正文、列表与表单</span><span class="measure"></span></div>
+<div class="sample"><small style="line-height:20px">src_orders · content</small><span>标识、时间与辅助说明</span><span class="measure"></span></div>
+</div></section>
+<section><h2>按钮与布局</h2><p>示例链接打开相应评审场景。主操作靠右，动作组间距 8 px。窄屏下整组移到内容下方，文字大小保持一致。</p>
+<div class="example">
+<div class="group"><div>列表业务操作<small></small></div><div class="pair"><a class="btn pc-action" href="dashboard-actions.html#inputDetail-F">共享单条</a><a class="btn pc-action" href="dashboard-actions.html#commonInput-F">来源记录</a></div></div>
+<div class="group"><div>页面操作<small></small></div><div class="pair"><a class="btn pc-action" href="dashboard-actions.html#out-F">我的共享</a><a class="btn btn-primary pc-action" href="dashboard-actions.html#new-F">新建共享</a></div></div>
+<div class="group"><div>筛选与分页<small></small></div><div class="pair"><a class="btn pc-action pc-tool" href="dashboard-actions.html#grantTeam-F">团队筛选</a><a class="btn pc-action pc-tool" href="dashboard-actions.html#teamSearch-F">目录分页</a></div></div>
+<div class="group"><div>弹窗底部<small></small></div><div class="pair foot"><a class="btn pc-action" href="dashboard-actions.html#scopePick-F">选择目标</a><a class="btn btn-primary pc-action" href="dashboard-actions.html#consent-F">确认授权</a></div></div>
+</div></section>
+<section><h2>选择尺寸的依据</h2>
+<p>页面、列表和卡片上的业务操作使用同一个规格。纯图标按钮使用同高的正方形。紧凑尺寸只用于分页和筛选。手机和触控设备扩大点击区域，弹窗底部的取消和确认同步增高。</p>
+<p>桌面业务按钮高 36，辅助控件高 32。宽度不超过 760 px 或主指针为触摸时统一高 40，弹窗底部高 44。按钮圆角 8，图标 16，图标与文字间隔 6。遇到长名称，优先让操作组换行。</p>
+<a href="actions-preview/control-measurements.json">查看原型尺寸记录</a></section>
+</main>
+<script>
+function measure(){
+ for(const el of document.querySelectorAll('.sample')){
+  const style=getComputedStyle(el.firstElementChild)
+  el.lastElementChild.textContent='字号 '+parseFloat(style.fontSize)+'　行高 '+Number.parseFloat(style.lineHeight).toFixed(1).replace(/\.0$/,'')
+ }
+ for(const el of document.querySelectorAll('.group')){
+  const button=el.querySelector('.btn')
+  el.querySelector('small').textContent='字号 '+parseFloat(getComputedStyle(button).fontSize)+'　高度 '+button.offsetHeight
+ }
+}
+new ResizeObserver(measure).observe(document.querySelector('main'))
+document.querySelector('#theme').onclick=e=>{
+ const mode=document.documentElement.dataset
+ mode.bsTheme=mode.bsTheme==='light'?'dark':'light'
+ e.target.textContent=mode.bsTheme==='dark'?'浅色模式':'深色模式'
+}
+measure()
+</script></body></html>
